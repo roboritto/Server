@@ -6,6 +6,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Cinema</title>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('cinema_theme_v1') === 'bw') {
+                    document.documentElement.setAttribute('data-theme', 'bw');
+                }
+            } catch {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Elsie+Swash+Caps&display=swap">
@@ -21,6 +30,7 @@
     <link rel="stylesheet" href="/css/player.css">
     <link rel="stylesheet" href="/css/welcome.css">
     <link rel="stylesheet" href="/css/responsive.css">
+    <link rel="stylesheet" href="/css/themes.css">
 </head>
 <body>
 
@@ -111,6 +121,13 @@
                     <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                 </svg>
                 <span class="nav-label">Cache</span>
+            </button>
+            <button id="nav-theme-btn" class="nav-btn" type="button" title="Switch to Black & White theme" aria-pressed="false">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path>
+                </svg>
+                <span class="nav-label">B&W</span>
             </button>
         </nav>
 
@@ -565,6 +582,12 @@
                                 <path d="M15 15h2"></path>
                                 <path d="M7 11h2"></path>
                                 <path d="M13 11h4"></path>
+                            </svg>
+                        </button>
+                        <button id="video-color-btn" class="video-ctrl-btn" type="button" title="Watch video in Color" aria-label="Watch video in Color" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path>
                             </svg>
                         </button>
                         <button id="video-mute-btn" class="video-ctrl-btn" type="button" title="Mute / Unmute" aria-label="Mute or Unmute">

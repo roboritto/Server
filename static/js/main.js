@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
+import { initTheme, toggleTheme } from './theme.js';
 import { triggerDiceRollAnimation } from './utils.js';
 import { verifyAndLoadConfig, initAuth, setGuestPreviewMode } from './api.js';
 import {
@@ -40,6 +41,7 @@ import {
     handleVideoSeekCommit,
     handleVideoSurfaceClick,
     toggleVideoPlayPause,
+    toggleVideoColorMode,
     toggleVideoMute,
     toggleVideoFullscreen,
     toggleVideoTracksMenu,
@@ -91,6 +93,7 @@ dom.navRandomBtn?.addEventListener('click', openRandomMoviePage);
 dom.navSearchBtn?.addEventListener('click', () => openModal(dom.dbSearchModal));
 dom.navAddBtn?.addEventListener('click', () => openModal(dom.tmdbAddModal));
 dom.navCacheBtn?.addEventListener('click', openPrecacheQueueModal);
+dom.navThemeBtn?.addEventListener('click', toggleTheme);
 
 dom.pageBackBtn?.addEventListener('click', goBackPage);
 
@@ -227,6 +230,7 @@ dom.videoPlayPauseBtn?.addEventListener('click', toggleVideoPlayPause);
 dom.videoSeekSlider?.addEventListener('input', handleVideoSeekInput);
 dom.videoSeekSlider?.addEventListener('change', handleVideoSeekCommit);
 dom.videoTracksBtn?.addEventListener('click', toggleVideoTracksMenu);
+dom.videoColorBtn?.addEventListener('click', toggleVideoColorMode);
 dom.videoMuteBtn?.addEventListener('click', toggleVideoMute);
 dom.videoFullscreenBtn?.addEventListener('click', toggleVideoFullscreen);
 dom.videoPlayerStage?.addEventListener('mousemove', showFullscreenControls);
@@ -359,6 +363,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 // --- 9. Initialize App ---
+initTheme();
 initHomeCatalogFilters();
 updateRatedFilterHeartsUI(0.0);
 initAuth();

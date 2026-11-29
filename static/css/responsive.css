@@ -5,8 +5,9 @@
         width: 100%;
         height: var(--mobile-nav-height);
         flex-direction: row;
-        justify-content: space-around;
-        padding: 0 0.5rem;
+        justify-content: space-evenly;
+        gap: 0.25rem;
+        padding: 0 0.4rem;
         border-right: none;
         border-bottom: 1px solid var(--border-color);
     }
@@ -19,8 +20,19 @@
     }
 
     .nav-btn {
-        width: 52px;
+        flex: 1;
+        width: auto;
+        max-width: 64px;
+        min-width: 0;
         height: 52px;
+    }
+
+    #main-nav .nav-btn.hidden {
+        display: none !important;
+    }
+
+    #nav-theme-btn {
+        margin-top: 0;
     }
 
     /* 2. Floating Back & Scroll-to-Top Buttons */

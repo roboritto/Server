@@ -1,4 +1,5 @@
 export const TOKEN_STORAGE_KEY = 'cinema_api_token_v1';
+export const THEME_STORAGE_KEY = 'cinema_theme_v1';
 export const TMDB_CACHE_KEY = 'cinema_tmdb_cache_v3'; // v3 includes actor character names
 export const CHUNK_SIZE = 5;
 export const CHUNK_DELAY_MS = 250;
