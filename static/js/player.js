@@ -50,7 +50,22 @@ export {
 
 const PREPARE_POLL_MS = 700;
 
+const PLAYER_VIDEO_BW_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path>
+    </svg>
+`;
+const PLAYER_VIDEO_COLOR_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8.5" r="4.5"></circle>
+        <circle cx="8.5" cy="14.5" r="4.5"></circle>
+        <circle cx="15.5" cy="14.5" r="4.5"></circle>
+    </svg>
+`;
+
 let activePrepareJobId = '';
+let isVideoColorForced = false;
 let fullscreenControlsTimer = null;
 let isHoveringVideoControls = false;
 
@@ -562,6 +577,27 @@ export function toggleVideoMute() {
     showFullscreenControls();
 }
 
+function syncVideoColorButton() {
+    dom.localVideoPlayer?.classList.toggle('video-force-color', isVideoColorForced);
+    if (!dom.videoColorBtn) return;
+
+    dom.videoColorBtn.classList.toggle('active', isVideoColorForced);
+    dom.videoColorBtn.setAttribute('aria-pressed', isVideoColorForced ? 'true' : 'false');
+    dom.videoColorBtn.innerHTML = isVideoColorForced
+        ? PLAYER_VIDEO_COLOR_SVG
+        : PLAYER_VIDEO_BW_SVG;
+    const label = isVideoColorForced ? 'Switch video to B&W' : 'Watch video in Color';
+    dom.videoColorBtn.title = label;
+    dom.videoColorBtn.setAttribute('aria-label', label);
+}
+
+export function toggleVideoColorMode() {
+    isVideoColorForced = !isVideoColorForced;
+    syncVideoColorButton();
+    dom.videoColorBtn?.blur();
+    showFullscreenControls();
+}
+
 export function toggleVideoFullscreen() {
     const stage = dom.videoPlayerStage;
     const video = dom.localVideoPlayer;
@@ -722,6 +758,8 @@ export function openVideoPlayerForCurrentMovie() {
     if (localPaths.length === 0) return;
 
     playerState.manualSubtitles = [];
+    isVideoColorForced = false;
+    syncVideoColorButton();
     applyPlayerModeForDevice();
 
     if (dom.videoPlayerTitle) {
@@ -779,6 +817,8 @@ export function closeVideoPlayerModal() {
     playerState.lastSavedPosition = -1;
     playerState.serverSubtitles = [];
     playerState.manualSubtitles = [];
+    isVideoColorForced = false;
+    syncVideoColorButton();
     closeVideoTracksMenu();
     renderVideoTracksMenu();
     renderMobileHeaderTrackSelectors();

@@ -1,0 +1,277 @@
+/* =========================================================================
+   Theme: Black & White (Monochrome)
+   ========================================================================= */
+html[data-theme="bw"] {
+    /* Monochrome Surfaces & Backgrounds */
+    --bg-primary: #090909;
+    --bg-surface: #151515;
+    --bg-surface-hover: #262626;
+    --bg-black: #000000;
+
+    /* Borders */
+    --border-color: #2e2e2e;
+    --border-hover: #737373;
+
+    /* Text */
+    --text-primary: #fafafa;
+    --text-white: #ffffff;
+    --text-secondary: #e5e5e5;
+    --text-light: #d4d4d4;
+    --text-muted: #a3a3a3;
+    --text-dim: #737373;
+
+    /* Monochrome Accents (Preserves contrast with white text and switch thumbs) */
+    --accent-blue: #404040;
+    --accent-blue-hover: #595959;
+    --accent-sky: #f5f5f5;
+    --accent-red: #525252;
+    --accent-red-hover: #737373;
+    --accent-red-soft: #d4d4d4;
+    --accent-red-light: #e5e5e5;
+    --accent-green: #737373;
+    --accent-green-light: #f5f5f5;
+    --btn-disabled: #262626;
+}
+
+/* --- Grayscale Media & Artwork (Keeps <video> in original color) --- */
+html[data-theme="bw"] .movie-card-poster,
+html[data-theme="bw"] .search-result-poster,
+html[data-theme="bw"] .search-result-avatar,
+html[data-theme="bw"] #movie-backdrop-image,
+html[data-theme="bw"] .cast-card-img,
+html[data-theme="bw"] .person-avatar-img,
+html[data-theme="bw"] .collection-card,
+html[data-theme="bw"] #welcome-screen,
+html[data-theme="bw"] #local-video-player {
+    filter: grayscale(100%) contrast(1.04);
+}
+
+html[data-theme="bw"] #local-video-player.video-force-color {
+    filter: none;
+}
+
+html[data-theme="bw"] #video-color-btn {
+    display: flex;
+}
+
+html[data-theme="bw"] #video-color-btn.active {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+/* Preserve darkened look for hidden movies in Admin view */
+html[data-theme="bw"] .movie-card.is-hidden-movie .movie-card-poster {
+    filter: grayscale(100%) brightness(0.35);
+}
+
+html[data-theme="bw"] .movie-card.is-hidden-movie:hover .movie-card-poster {
+    filter: grayscale(100%) brightness(0.5);
+}
+
+html[data-theme="bw"] .search-result-item.is-hidden-movie .search-result-poster {
+    filter: grayscale(100%) brightness(0.38);
+}
+
+html[data-theme="bw"] .collection-card.is-hidden-movie {
+    filter: grayscale(100%) brightness(0.42);
+}
+
+html[data-theme="bw"] .collection-card.is-hidden-movie:hover {
+    filter: grayscale(100%) brightness(0.58);
+}
+
+/* --- Rating Hearts (Override inline SVG colors to crisp white / muted gray) --- */
+html[data-theme="bw"] .rating-heart-icon[style*="#ef4444"] {
+    color: #ffffff !important;
+}
+
+html[data-theme="bw"] .rating-heart-icon[style*="#64748b"] {
+    color: #525252 !important;
+}
+
+html[data-theme="bw"] .movie-card-rating-badge svg {
+    color: #ffffff;
+}
+
+/* --- Hardcoded RGBA & Accent Tint Overrides --- */
+html[data-theme="bw"] #top-loading-bar-container {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="bw"] #top-loading-bar {
+    background: linear-gradient(90deg, #a3a3a3, #ffffff);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="bw"] .floating-nav-btn,
+html[data-theme="bw"] #precache-movie-btn,
+html[data-theme="bw"] #hide-movie-btn,
+html[data-theme="bw"] #delete-movie-btn,
+html[data-theme="bw"] .movie-icon-action-btn {
+    background-color: rgba(20, 20, 20, 0.88);
+}
+
+html[data-theme="bw"] #home-search-input:focus {
+    border-color: #ffffff;
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="bw"] #filter-new-btn.active {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+html[data-theme="bw"] .clear-filters-btn,
+html[data-theme="bw"] #cancel-precache-queue-btn,
+html[data-theme="bw"] #clear-stream-cache-btn,
+html[data-theme="bw"] #video-prepare-cancel-btn {
+    border-color: rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #e5e5e5;
+}
+
+html[data-theme="bw"] .clear-filters-btn:hover:not(:disabled),
+html[data-theme="bw"] #cancel-precache-queue-btn:hover:not(:disabled),
+html[data-theme="bw"] #clear-stream-cache-btn:hover:not(:disabled),
+html[data-theme="bw"] #video-prepare-cancel-btn:hover:not(:disabled) {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+}
+
+html[data-theme="bw"] .genre-chip.include {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+html[data-theme="bw"] .genre-chip.exclude {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: #737373;
+    color: #a3a3a3;
+}
+
+html[data-theme="bw"] #floating-alphabet-bar {
+    background-color: rgba(12, 12, 12, 0.86);
+    border-color: #2e2e2e;
+}
+
+html[data-theme="bw"] .movie-card-rating-badge {
+    background-color: rgba(10, 10, 10, 0.88);
+}
+
+html[data-theme="bw"] .movie-card-new-badge {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+html[data-theme="bw"] .view-mode-switch {
+    background-color: rgba(20, 20, 20, 0.88);
+}
+
+html[data-theme="bw"] #admin-view-toggle-wrap.is-guest-mode .view-mode-switch {
+    border-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="bw"] #admin-view-toggle-wrap.is-guest-mode .view-mode-guest {
+    color: #ffffff;
+}
+
+html[data-theme="bw"] #guest-preview-toggle:checked + .view-mode-track {
+    background-color: #737373;
+}
+
+html[data-theme="bw"] #hide-movie-btn.is-hidden-movie,
+html[data-theme="bw"] #precache-movie-btn.is-cached {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+html[data-theme="bw"] #precache-movie-btn.is-caching,
+html[data-theme="bw"] #precache-movie-btn.is-queued {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: #a3a3a3;
+    color: #e5e5e5;
+}
+
+html[data-theme="bw"] #delete-movie-btn:hover:not(:disabled) {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+}
+
+html[data-theme="bw"] .modal-overlay {
+    background-color: rgba(0, 0, 0, 0.82);
+}
+
+html[data-theme="bw"] .collection-option-item.selected {
+    border-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="bw"] .video-player-modal-box {
+    background-color: #0a0a0a;
+}
+
+html[data-theme="bw"] #video-resume-banner {
+    border-color: rgba(255, 255, 255, 0.28);
+    background-color: rgba(15, 15, 15, 0.94);
+}
+
+html[data-theme="bw"] #video-start-over-btn {
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+html[data-theme="bw"] #video-start-over-btn:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+}
+
+html[data-theme="bw"] #video-prepare-overlay {
+    background-color: rgba(0, 0, 0, 0.92);
+}
+
+html[data-theme="bw"] .video-prepare-spinner {
+    border-color: rgba(255, 255, 255, 0.2);
+    border-top-color: #ffffff;
+}
+
+html[data-theme="bw"] #video-prepare-bar-fill,
+html[data-theme="bw"] #cache-queue-active-bar-fill {
+    background-color: #ffffff;
+}
+
+html[data-theme="bw"] #video-custom-controls {
+    background-color: rgba(12, 12, 12, 0.96);
+}
+
+html[data-theme="bw"] #video-seek-slider {
+    accent-color: #ffffff;
+}
+
+html[data-theme="bw"] #video-tracks-menu {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(12, 12, 12, 0.95);
+}
+
+html[data-theme="bw"] .video-track-item.active {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="bw"] .video-track-item.active::before {
+    background-color: #ffffff;
+}
+
+html[data-theme="bw"] #video-player-error {
+    color: #d4d4d4;
+}
+
+html[data-theme="bw"] .search-result-item.active {
+    box-shadow: inset 3px 0 0 #ffffff;
+}

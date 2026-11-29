@@ -49,6 +49,10 @@
     font-weight: 500;
 }
 
+#nav-theme-btn {
+    margin-top: auto;
+}
+
 /* --- Main Content Area --- */
 #content-area {
     margin-left: var(--nav-width);
