@@ -2,6 +2,8 @@ import csv
 import json
 import os
 import threading
+import re
+from pathlib import Path
 from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import HTTPException, Request
@@ -347,3 +349,82 @@ def remove_from_tmdb_cache(movie_id: str):
                 _write_json_atomic(TMDB_CACHE_FILE, cache)
             except Exception as e:
                 print(f"Warning: Could not update {TMDB_CACHE_FILE} on delete: {e}")
+
+
+DEFAULT_THEME_FILE = Path("default_theme.json")
+_THEME_ID_RE = re.compile(r"^[a-z0-9-]{1,32}$")
+_CSS_VAR_NAME_RE = re.compile(r"^--[a-z0-9-]{1,40}$")
+_CSS_COLOR_VAL_RE = re.compile(r"^[#a-zA-Z0-9(),.\s%-]{1,64}$")
+_CUSTOM_PALETTE_ROLES = ("bg", "surface", "accent", "highlight", "text")
+
+
+def _sanitize_default_theme_payload(raw: dict) -> dict:
+    theme_id = str((raw or {}).get("theme_id") or "normal").strip().lower()
+    if not _THEME_ID_RE.fullmatch(theme_id):
+        theme_id = "normal"
+
+    result = {
+        "theme_id": theme_id,
+        "custom_palette": None,
+        "custom_vars": None,
+    }
+
+    if theme_id != "custom":
+        return result
+
+    raw_palette = raw.get("custom_palette")
+    if isinstance(raw_palette, dict):
+        clean_palette = {}
+        for role in _CUSTOM_PALETTE_ROLES:
+            entry = raw_palette.get(role)
+            if not isinstance(entry, dict):
+                continue
+            try:
+                clean_palette[role] = {
+                    "r": max(0, min(255, int(round(float(entry.get("r", 0)))))),
+                    "g": max(0, min(255, int(round(float(entry.get("g", 0)))))),
+                    "b": max(0, min(255, int(round(float(entry.get("b", 0)))))),
+                    "a": round(max(0.0, min(1.0, float(entry.get("a", 1.0)))), 3),
+                }
+            except (TypeError, ValueError):
+                continue
+        if len(clean_palette) == len(_CUSTOM_PALETTE_ROLES):
+            result["custom_palette"] = clean_palette
+
+    raw_vars = raw.get("custom_vars")
+    if isinstance(raw_vars, dict):
+        clean_vars = {}
+        for key, val in raw_vars.items():
+            k = str(key).strip()
+            v = str(val).strip()
+            if _CSS_VAR_NAME_RE.fullmatch(k) and _CSS_COLOR_VAL_RE.fullmatch(v):
+                clean_vars[k] = v
+        if clean_vars:
+            result["custom_vars"] = clean_vars
+
+    if not result["custom_palette"] or not result["custom_vars"]:
+        result["theme_id"] = "normal"
+        result["custom_palette"] = None
+        result["custom_vars"] = None
+
+    return result
+
+
+def load_default_theme_config() -> dict:
+    """Reads default_theme.json from disk, returning the Normal theme if missing or invalid."""
+    if not DEFAULT_THEME_FILE.is_file():
+        return {"theme_id": "normal", "custom_palette": None, "custom_vars": None}
+    try:
+        data = json.loads(DEFAULT_THEME_FILE.read_text(encoding="utf-8"))
+        return _sanitize_default_theme_payload(data)
+    except Exception:
+        return {"theme_id": "normal", "custom_palette": None, "custom_vars": None}
+
+
+def save_default_theme_config(payload: dict) -> dict:
+    """Sanitizes and atomically persists the server-wide default theme to default_theme.json."""
+    clean = _sanitize_default_theme_payload(payload)
+    tmp_path = DEFAULT_THEME_FILE.with_suffix(".json.tmp")
+    tmp_path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
+    os.replace(tmp_path, DEFAULT_THEME_FILE)
+    return clean

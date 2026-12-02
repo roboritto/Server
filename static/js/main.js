@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
-import { initTheme, toggleTheme } from './theme.js';
+import { initTheme, openThemeModal } from './theme.js';
 import { triggerDiceRollAnimation } from './utils.js';
 import { verifyAndLoadConfig, initAuth, setGuestPreviewMode } from './api.js';
 import {
@@ -93,7 +93,7 @@ dom.navRandomBtn?.addEventListener('click', openRandomMoviePage);
 dom.navSearchBtn?.addEventListener('click', () => openModal(dom.dbSearchModal));
 dom.navAddBtn?.addEventListener('click', () => openModal(dom.tmdbAddModal));
 dom.navCacheBtn?.addEventListener('click', openPrecacheQueueModal);
-dom.navThemeBtn?.addEventListener('click', toggleTheme);
+dom.navThemeBtn?.addEventListener('click', openThemeModal);
 
 dom.pageBackBtn?.addEventListener('click', goBackPage);
 
@@ -177,7 +177,8 @@ const modalCloseBindings = [
     { modal: dom.collectionModal, closeBtns: [dom.closeCollectionModalBtn] },
     { modal: dom.downloadModal, closeBtns: [dom.closeDownloadModalBtn] },
     { modal: dom.deleteMovieModal, closeBtns: [dom.closeDeleteModalBtn, dom.cancelDeleteMovieBtn] },
-    { modal: dom.addLinkModal, closeBtns: [dom.closeAddLinkModalBtn] }
+    { modal: dom.addLinkModal, closeBtns: [dom.closeAddLinkModalBtn] },
+    { modal: dom.themeModal, closeBtns: [dom.closeThemeModalBtn] }
 ];
 
 modalCloseBindings.forEach(({ modal, closeBtns }) => {

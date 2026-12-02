@@ -463,6 +463,8 @@ export function applyPermissionsToUi() {
     dom.hideMovieBtn?.classList.toggle('hidden', !state.isAdmin);
     dom.navCacheBtn?.classList.toggle('hidden', !state.isAdmin);
     dom.precacheMovieBtn?.classList.toggle('hidden', !state.isAdmin);
+    dom.setDefaultThemeBtn?.classList.toggle('hidden', !state.isAdmin || state.isDemoMode);
+    dom.customSetDefaultBtn?.classList.toggle('hidden', !state.isAdmin || state.isDemoMode);
     dom.navAddBtn?.classList.toggle('hidden', !perms.add_movie);
     dom.deleteMovieBtn?.classList.toggle('hidden', !perms.delete);
     dom.openAddLinkModalBtn?.classList.toggle('hidden', !perms.add_link);
