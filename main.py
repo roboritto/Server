@@ -1,7 +1,8 @@
+import json
 from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException, Request, Security
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.config import SERVER_API_TOKEN, TMDB_API_KEY
@@ -35,6 +36,7 @@ from backend.streaming import (
 from backend.models import (
     CollectionDownloadRequest,
     CustomMovieCreate,
+    DefaultThemeUpdate,
     LocalFileDownloadRequest,
     Movie,
     MovieUpdate,
@@ -49,6 +51,8 @@ from backend.storage import (
     is_admin_request,
     is_real_admin_request,
     load_custom_movies,
+    load_default_theme_config,
+    save_default_theme_config,
     load_hidden_movies_config,
     load_tmdb_cache,
     merge_tmdb_cache,
@@ -601,6 +605,36 @@ def clear_admin_stream_cache(request: Request):
         **result,
         "queue_status": get_precache_queue_status(),
     }
+
+
+# --- Server Default Theme Endpoints ---
+@app.get("/api/default-theme")
+def get_server_default_theme():
+    """Returns the server-wide default theme config (public, non-sensitive)."""
+    return JSONResponse(
+        content=load_default_theme_config(),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/default-theme.js")
+def get_server_default_theme_script():
+    """Injects window.__DEFAULT_THEME__ before first paint so cleared caches load with the default color."""
+    payload_json = json.dumps(load_default_theme_config()).replace("<", "\\u003c")
+    return Response(
+        content=f"window.__DEFAULT_THEME__ = {payload_json};\n",
+        media_type="application/javascript; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/admin/default-theme", dependencies=[Security(verify_token)])
+def set_server_default_theme(payload: DefaultThemeUpdate, request: Request):
+    """Saves the selected preset or custom color palette as the server-wide default (admin-only)."""
+    if not is_admin_request(request):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    saved = save_default_theme_config(payload.model_dump())
+    return {"status": "ok", "default_theme": saved}
 
 
 # --- Direct Movie URL Deep-Link & Static Web App ---

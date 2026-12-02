@@ -6,11 +6,29 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Cinema</title>
+    <script src="/api/default-theme.js"></script>
     <script>
         (function () {
             try {
-                if (localStorage.getItem('cinema_theme_v1') === 'bw') {
-                    document.documentElement.setAttribute('data-theme', 'bw');
+                var def = window.__DEFAULT_THEME__ || null;
+                var saved = localStorage.getItem('cinema_theme_v1');
+                var themeId = saved || (def && def.theme_id) || 'normal';
+                if (themeId && themeId !== 'normal') {
+                    document.documentElement.setAttribute('data-theme', themeId);
+                    if (themeId === 'custom') {
+                        var vars = null;
+                        if (saved === 'custom') {
+                            var rawVars = localStorage.getItem('cinema_custom_theme_vars_v1');
+                            if (rawVars) vars = JSON.parse(rawVars);
+                        } else if (def && def.custom_vars) {
+                            vars = def.custom_vars;
+                        }
+                        if (vars) {
+                            Object.keys(vars).forEach(function (k) {
+                                document.documentElement.style.setProperty(k, vars[k]);
+                            });
+                        }
+                    }
                 }
             } catch {}
         })();
@@ -122,12 +140,9 @@
                 </svg>
                 <span class="nav-label">Cache</span>
             </button>
-            <button id="nav-theme-btn" class="nav-btn" type="button" title="Switch to Black & White theme" aria-pressed="false">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path>
-                </svg>
-                <span class="nav-label">B&W</span>
+            <button id="nav-theme-btn" class="nav-btn" type="button" title="Choose Theme">
+                <span id="nav-theme-swatch" class="nav-theme-swatch" aria-hidden="true"></span>
+                <span class="nav-label">Theme</span>
             </button>
         </nav>
 
@@ -656,6 +671,100 @@
                 <div id="cache-queue-history-section" class="cache-queue-section hidden">
                     <div class="cache-queue-section-label">Recent</div>
                     <div id="cache-queue-history-list" class="cache-queue-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popup 10: Theme Picker Modal -->
+        <div id="theme-modal" class="modal-overlay hidden">
+            <div id="theme-modal-content" class="modal-box theme-modal-box">
+                <button id="close-theme-modal-btn" class="modal-close-btn" type="button">×</button>
+
+                <!-- View A: Gradient Presets Grid -->
+                <div id="theme-presets-view">
+                    <h2 class="modal-title">Themes</h2>
+                    <div id="theme-options-grid" class="theme-options-grid"></div>
+                    <button type="button" id="set-default-theme-btn" class="set-default-theme-btn hidden">Set Current as Default</button>
+                </div>
+
+                <!-- View B: Custom Color Wheel Editor -->
+                <div id="theme-custom-view" class="hidden">
+                    <div class="custom-theme-header">
+                        <button type="button" id="custom-theme-back-btn" class="custom-theme-back-btn" title="Back to Themes" aria-label="Back to Themes">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                        </button>
+                        <h2 class="modal-title custom-theme-title">Custom Theme</h2>
+                    </div>
+
+                    <!-- 5 Customizable Element Roles -->
+                    <div id="custom-role-tabs" class="custom-role-tabs" role="tablist" aria-label="Theme color roles">
+                        <button type="button" class="custom-role-tab active" data-role="bg" role="tab" aria-selected="true">
+                            <span class="custom-role-dot"></span><span>Background</span>
+                        </button>
+                        <button type="button" class="custom-role-tab" data-role="surface" role="tab" aria-selected="false">
+                            <span class="custom-role-dot"></span><span>Surface</span>
+                        </button>
+                        <button type="button" class="custom-role-tab" data-role="accent" role="tab" aria-selected="false">
+                            <span class="custom-role-dot"></span><span>Accent</span>
+                        </button>
+                        <button type="button" class="custom-role-tab" data-role="highlight" role="tab" aria-selected="false">
+                            <span class="custom-role-dot"></span><span>Highlight</span>
+                        </button>
+                        <button type="button" class="custom-role-tab" data-role="text" role="tab" aria-selected="false">
+                            <span class="custom-role-dot"></span><span>Text</span>
+                        </button>
+                    </div>
+
+                    <!-- Procreate-Style Hue Ring + Inner SV Disc -->
+                    <div class="custom-wheel-stage">
+                        <canvas id="custom-color-wheel" width="220" height="220" aria-label="Color wheel"></canvas>
+                    </div>
+
+                    <!-- Transparency / Opacity Slider -->
+                    <div class="custom-alpha-row">
+                        <div class="custom-preview-checker">
+                            <span id="custom-color-preview" class="custom-preview-fill"></span>
+                        </div>
+                        <div class="custom-alpha-slider-wrap">
+                            <div id="custom-alpha-track" class="custom-alpha-track"></div>
+                            <input type="range" id="custom-alpha-slider" min="0" max="100" value="100" aria-label="Color opacity">
+                        </div>
+                        <span id="custom-alpha-label" class="custom-alpha-label">100%</span>
+                    </div>
+
+                    <!-- Hex, RGB & Transparency Numeric Inputs -->
+                    <div class="custom-inputs-grid">
+                        <label class="custom-field custom-field-hex">
+                            <span>HEX</span>
+                            <input type="text" id="custom-hex-input" maxlength="9" spellcheck="false" autocomplete="off" placeholder="#1E293B">
+                        </label>
+                        <label class="custom-field">
+                            <span>R</span>
+                            <input type="number" id="custom-r-input" min="0" max="255" inputmode="numeric">
+                        </label>
+                        <label class="custom-field">
+                            <span>G</span>
+                            <input type="number" id="custom-g-input" min="0" max="255" inputmode="numeric">
+                        </label>
+                        <label class="custom-field">
+                            <span>B</span>
+                            <input type="number" id="custom-b-input" min="0" max="255" inputmode="numeric">
+                        </label>
+                        <label class="custom-field">
+                            <span>A%</span>
+                            <input type="number" id="custom-a-input" min="0" max="100" inputmode="numeric">
+                        </label>
+                    </div>
+
+                    <!-- Palette Quick Actions -->
+                    <div class="custom-theme-actions">
+                        <button type="button" id="custom-auto-palette-btn">Auto-Match Palette</button>
+                        <button type="button" id="custom-set-default-btn" class="custom-set-default-btn hidden">Set as Default</button>
+                        <button type="button" id="custom-reset-theme-btn">Reset</button>
+                    </div>
                 </div>
             </div>
         </div>

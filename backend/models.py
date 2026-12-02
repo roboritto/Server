@@ -53,3 +53,9 @@ class LocalFileDownloadRequest(BaseModel):
 class PrecacheQueueRequest(BaseModel):
     titles: Dict[str, str] = {}
     include_mobile_burn: bool = True
+
+
+class DefaultThemeUpdate(BaseModel):
+    theme_id: str
+    custom_palette: Optional[Dict[str, Dict[str, float]]] = None
+    custom_vars: Optional[Dict[str, str]] = None

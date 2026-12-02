@@ -25,6 +25,7 @@ export const dom = {
     navAddBtn: document.getElementById('nav-add-btn'),
     navCacheBtn: document.getElementById('nav-cache-btn'),
     navThemeBtn: document.getElementById('nav-theme-btn'),
+    navThemeSwatch: document.getElementById('nav-theme-swatch'),
     pageNavButtons: [navHomeBtn, navRatedBtn],
     pageBackBtn: document.getElementById('page-back-btn'),
     scrollTopBtn: document.getElementById('scroll-top-btn'),
@@ -197,5 +198,28 @@ export const dom = {
     cacheQueuePendingCount: document.getElementById('cache-queue-pending-count'),
     cacheQueuePendingList: document.getElementById('cache-queue-pending-list'),
     cacheQueueHistorySection: document.getElementById('cache-queue-history-section'),
-    cacheQueueHistoryList: document.getElementById('cache-queue-history-list')
+    cacheQueueHistoryList: document.getElementById('cache-queue-history-list'),
+
+    // Modal 10: Theme Picker
+    themeModal: document.getElementById('theme-modal'),
+    closeThemeModalBtn: document.getElementById('close-theme-modal-btn'),
+    themePresetsView: document.getElementById('theme-presets-view'),
+    themeOptionsGrid: document.getElementById('theme-options-grid'),
+    setDefaultThemeBtn: document.getElementById('set-default-theme-btn'),
+    themeCustomView: document.getElementById('theme-custom-view'),
+    customThemeBackBtn: document.getElementById('custom-theme-back-btn'),
+    customRoleTabs: document.querySelectorAll('.custom-role-tab'),
+    customColorWheel: document.getElementById('custom-color-wheel'),
+    customColorPreview: document.getElementById('custom-color-preview'),
+    customAlphaTrack: document.getElementById('custom-alpha-track'),
+    customAlphaSlider: document.getElementById('custom-alpha-slider'),
+    customAlphaLabel: document.getElementById('custom-alpha-label'),
+    customHexInput: document.getElementById('custom-hex-input'),
+    customRInput: document.getElementById('custom-r-input'),
+    customGInput: document.getElementById('custom-g-input'),
+    customBInput: document.getElementById('custom-b-input'),
+    customAInput: document.getElementById('custom-a-input'),
+    customAutoPaletteBtn: document.getElementById('custom-auto-palette-btn'),
+    customSetDefaultBtn: document.getElementById('custom-set-default-btn'),
+    customResetThemeBtn: document.getElementById('custom-reset-theme-btn')
 };
