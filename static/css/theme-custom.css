@@ -1,0 +1,322 @@
+/* =========================================================================
+   Custom Theme: Base Backdrop & Frosted-Glass Transparency Support
+   ========================================================================= */
+html[data-theme="custom"] {
+    background-color: #090c14;
+}
+
+html[data-theme="custom"] #main-nav,
+html[data-theme="custom"] .modal-box,
+html[data-theme="custom"] #home-search-input,
+html[data-theme="custom"] .search-results-container,
+html[data-theme="custom"] .cache-queue-card,
+html[data-theme="custom"] .cache-storage-box {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* =========================================================================
+   Custom Theme Color Wheel Editor UI
+   ========================================================================= */
+.custom-theme-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding-right: 2rem;
+}
+
+.custom-theme-title {
+    margin: 0 !important;
+}
+
+.custom-theme-back-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.custom-theme-back-btn:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+}
+
+.custom-theme-back-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.custom-role-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+
+.custom-role-tab {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.6rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s, background-color 0.18s, color 0.18s;
+}
+
+.custom-role-tab:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+}
+
+.custom-role-tab.active {
+    border-color: var(--accent-sky);
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.custom-role-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+}
+
+.custom-wheel-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.15rem 0 0.7rem;
+}
+
+#custom-color-wheel {
+    width: 196px;
+    height: 196px;
+    max-width: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+/* Transparency / Opacity Bar with Checkerboard */
+.custom-alpha-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.85rem;
+}
+
+.custom-preview-checker,
+.custom-alpha-slider-wrap {
+    background-image:
+        linear-gradient(45deg, #475569 25%, transparent 25%),
+        linear-gradient(-45deg, #475569 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #475569 75%),
+        linear-gradient(-45deg, transparent 75%, #475569 75%);
+    background-size: 10px 10px;
+    background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+    background-color: #1e293b;
+}
+
+.custom-preview-checker {
+    width: 30px;
+    height: 30px;
+    border-radius: 0.45rem;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.custom-preview-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.custom-alpha-slider-wrap {
+    position: relative;
+    flex: 1;
+    height: 16px;
+    border-radius: 9999px;
+    border: 1px solid var(--border-color);
+    overflow: visible;
+    display: flex;
+    align-items: center;
+}
+
+.custom-alpha-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+}
+
+#custom-alpha-slider {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+#custom-alpha-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0f172a;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+#custom-alpha-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0f172a;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+.custom-alpha-label {
+    min-width: 38px;
+    text-align: right;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+/* Hex, R, G, B, A% Inputs */
+.custom-inputs-grid {
+    display: grid;
+    grid-template-columns: 1.8fr repeat(4, 1fr);
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+}
+
+.custom-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.custom-field span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.custom-field input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.42rem 0.35rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.custom-field input:focus {
+    border-color: var(--accent-sky);
+}
+
+/* Hide default number spinners for compact RGB/A boxes */
+.custom-field input[type="number"]::-webkit-outer-spin-button,
+.custom-field input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.custom-field input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.custom-theme-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+#custom-auto-palette-btn {
+    flex: 1;
+    padding: 0.6rem 0.9rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: var(--accent-blue);
+    color: var(--accent-contrast, #ffffff);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+#custom-auto-palette-btn:hover {
+    background-color: var(--accent-blue-hover);
+}
+
+#custom-reset-theme-btn {
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+#custom-reset-theme-btn:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+}
+
+@media (max-width: 540px) {
+    .custom-inputs-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .custom-field-hex {
+        grid-column: 1 / -1;
+    }
+
+    #custom-color-wheel {
+        width: 196px;
+        height: 196px;
+    }
+}
