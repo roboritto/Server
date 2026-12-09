@@ -1,28 +1,69 @@
-This is basically a website version of the [movie database](https://github.com/roboritto/MovieDatabase). It uses tailscale to connect devices to the server. This service is similar to plex though you don’t necessarily need to have the file on the computer, though that’s possible too. You can visit https://roboritto.github.io/Server/ to see how the website function before downloading. Note that certain features won’t be available since it needs your tmdb api key or main.py to be running. 
+# Cinema
 
-you should obtain your tmdb api key before following this guide. 
+**Cinema** is a lightweight, self-hosted movie database and local video streaming portal built with Python (FastAPI) and vanilla HTML, CSS, and JavaScript. It pairs a portable CSV catalog (`movie_database.csv`) with server-side TMDB metadata caching, local video playback with subtitle support, customizable themes, and IP-based Admin/Guest access control. It is a port of [Movie Database](https://github.com/roboritto/MovieDatabase).
 
-How to setup the server:
-1. go to tailscale.com and download the latest release then follow the instructions from the download page.
-2. once you have tailscale setup and connected, copy the device’s ip address, you’ll need this later.
-3. make sure you have installed python and added it to PATH and any coding software that you’re familiar with.
-4. clone the repository.
-5. install all required packages by running “pip install -r requirements.txt” in the terminal.
-6. once the packages are done installing, copy .env.example and rename it to .env. inside the file you should place your tmdb_api_key and setup a password for your website in the api_token_key if you want, if not just leave it blank.
-7. copy movie_database.csv and place it outside the root file. specify the path to the csv in .env.
-8. copy hidden_movies.example.json and rename it hidden_movies.json.
-9. you can start the server by typing “uvicorn main:app —host 100.x.x.x —port 8000” into the terminal.
-10. try accessing the website by typing “http://100.x.x.x:8000/“ in your browser. you can change the 100.x.x.x to anything you want by changing your device’s name in tailscale.
-11. Now you can delete or add any movie you like.
-12. if you want to access the website from other devices like your phone makes sure you have tailscale installed and connected to the same account as the server. you can’t reach your website if your devices is not connected to tailscale.
-13. don't delete any file if you want to be able to update. to get updates, run git pull in the terminal.
 
-Optional Steps:  
-Custom Movies  
-14. if there is a movie that is not on the tmdb, you can add it by pressing the add button and typing in numbers >80000.  
-15. you can fill in the movie info like the name, year, and more.
 
-Website sharing  
-16. if you are sharing this website with other people, just repeat step 10.  
-17. you can also specify admin ip in .env. other ips would be treated as guest ips.  
-18. these guest ips would be blocked from doing some actions like deleting movies. you can dictate what they can or cannot do in permissions.json.
+## Prerequisites
+
+Before setting up the server, make sure you have:
+
+1. **Python 3.10+** — [Download Python](https://www.python.org/downloads/) *(check **"Add Python to PATH"** during Windows installation)*.
+2. **Git** — [Download Git](https://git-scm.com/downloads) *(recommended so you can pull future updates easily)*.
+3. **TMDB API Key (Free)** — Create an account at [themoviedb.org](https://www.themoviedb.org/) and generate an API key under **Settings → API**.
+4. **FFmpeg & FFprobe** *(recommended)* — Required for MKV-to-MP4 faststart caching, embedded subtitle extraction, and mobile subtitle burn-in. Make sure `ffmpeg` and `ffprobe` are available on your system `PATH`.
+5. **Tailscale** *(optional)* — Recommended if you want to access your server securely from other devices outside your home network.
+
+
+
+## Server Setup
+
+### 1. Clone the Repository
+```bash
+git clone <YOUR_GITHUB_REPO_URL>
+cd <YOUR_REPO_FOLDER>
+```
+
+### 2. Install Python Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables (`.env`)
+**Copy** `.env.example` to `.env` *(do not rename or delete `.env.example` if you cloned with Git, so `git pull` continues to work cleanly)*:
+
+Open `.env` and fill in your own values:
+* `SERVER_API_TOKEN` — The password/token required to unlock the web app.
+* `TMDB_API_KEY` — Your TMDB API key.
+* `LOCAL_MOVIES_DIR` — Full path to the folder containing your local movie files.
+* `ADMIN_IPS` — Comma-separated list of IP addresses (e.g., `127.0.0.1` and your Tailscale/LAN IP) that should receive Admin privileges.
+
+### 4. Configure Optional Access & Permissions Files
+* **Hidden Movies (`hidden_movies.json`):** Copy `hidden_movies.example.json` to `hidden_movies.json` if you want to hide specific movie IDs from guests or whitelist specific non-admin IPs (`allowed_ips`).
+
+* **Guest Permissions (`permissions.json`):** Edit `permissions.json` to enable or disable actions (`delete`, `add_movie`, `add_link`, `edit_rating`, `edit_collection`, `download_collection`) for non-admin visitors.
+
+* If you cloned via Git, leave `.env.example`, `hidden_movies.example.json`, `demo_movies.json`, and `.github/` untouched so future updates pull without merge conflicts. You can delete them if you downloaded the repository as a ZIP file.
+
+### 5. Start the Server
+Run Uvicorn from the project root folder:
+```bash
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Open your browser and go to:
+* **On the host machine:** `http://127.0.0.1:8000`
+* **From another device on your LAN / Tailscale:** `http://<SERVER_IP>:8000`
+
+Enter your `SERVER_API_TOKEN` on the login screen to unlock the database.
+
+
+## Updating the Server
+
+Whenever new updates are pushed to GitHub, run the following inside your project folder and restart Uvicorn:
+```bash
+git pull
+pip install -r requirements.txt
+```
+Your local `.env`, `hidden_movies.json`, `movie_database.csv`, `default_theme.json`, `broken_links.json`, and `.stream_cache/` files are ignored by Git and will not be overwritten.
