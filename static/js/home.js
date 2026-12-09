@@ -1,7 +1,12 @@
 import { HOME_RANDOM_COUNT, TMDB_GENRES, ALPHABET_KEYS } from './config.js';
 import { state } from './state.js';
 import { dom } from './dom.js';
-import { getMovieAlphaKey, createMovieCard } from './utils.js';
+import {
+    getMovieAlphaKey,
+    createMovieCard,
+    sortMoviesList,
+    syncSortControlUI
+} from './utils.js';
 import { openMoviePage } from './movie.js';
 
 export function renderHomeRandomMovies() {
@@ -28,6 +33,23 @@ export function renderHomeRandomMovies() {
 export function initHomeCatalogFilters() {
     renderGenreFilterChips();
     renderFloatingAlphabetBar(new Set());
+    syncSortControlUI(dom.homeSortFieldBtn, dom.homeSortDirBtn, state.homeSort);
+}
+
+export function toggleHomeSortField() {
+    if (state.homeSort.field === 'alpha') {
+        state.homeSort = { field: 'year', dir: 'desc' };
+    } else {
+        state.homeSort = { field: 'alpha', dir: 'asc' };
+    }
+    syncSortControlUI(dom.homeSortFieldBtn, dom.homeSortDirBtn, state.homeSort);
+    renderHomeAllMovies();
+}
+
+export function flipHomeSortDirection() {
+    state.homeSort.dir = state.homeSort.dir === 'asc' ? 'desc' : 'asc';
+    syncSortControlUI(dom.homeSortFieldBtn, dom.homeSortDirBtn, state.homeSort);
+    renderHomeAllMovies();
 }
 
 export function renderGenreFilterChips() {
@@ -74,7 +96,11 @@ export function renderFloatingAlphabetBar(availableKeysSet = new Set()) {
     if (!dom.floatingAlphabetBar) return;
     dom.floatingAlphabetBar.innerHTML = '';
 
-    ALPHABET_KEYS.forEach((key) => {
+    const orderedKeys = state.homeSort.dir === 'desc'
+        ? [...ALPHABET_KEYS].reverse()
+        : ALPHABET_KEYS;
+
+    orderedKeys.forEach((key) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'floating-alpha-btn';
@@ -145,7 +171,11 @@ export function scrollToMovieInAllMovies(movieId, fallbackScrollY = 0) {
 export function updateFloatingAlphabetVisibility() {
     if (!dom.floatingAlphabetBar || !dom.homeAllMoviesSection) return;
 
-    if (state.currentPage !== 'home-page' || dom.homeAllMoviesSection.classList.contains('hidden')) {
+    if (
+        state.currentPage !== 'home-page' ||
+        dom.homeAllMoviesSection.classList.contains('hidden') ||
+        state.homeSort.field !== 'alpha'
+    ) {
         dom.floatingAlphabetBar.classList.add('hidden');
         return;
     }
@@ -234,34 +264,41 @@ export function renderHomeAllMovies() {
         return true;
     });
 
-    filteredMovies.sort((a, b) =>
-        (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' })
+    const sortedMovies = sortMoviesList(
+        filteredMovies,
+        state.homeSort.field,
+        state.homeSort.dir
     );
 
     if (dom.allMoviesCountBadge) {
-        dom.allMoviesCountBadge.textContent = `${filteredMovies.length}`;
+        dom.allMoviesCountBadge.textContent = `${sortedMovies.length}`;
     }
 
     dom.homeAllMoviesGrid.innerHTML = '';
     const availableAlphaKeys = new Set();
 
-    if (filteredMovies.length === 0) {
+    if (sortedMovies.length === 0) {
         dom.homeAllMoviesGrid.innerHTML = `<div class="search-empty-msg" style="grid-column: 1 / -1;">No movies match the selected filters.</div>`;
         renderFloatingAlphabetBar(availableAlphaKeys);
         updateFloatingAlphabetVisibility();
         return;
     }
 
-    filteredMovies.forEach((movie) => {
+    const isAlphaSort = state.homeSort.field === 'alpha';
+
+    sortedMovies.forEach((movie) => {
         const card = createMovieCard(movie, (movieId) =>
             openMoviePage(movieId, true, { fromAllMovies: true })
         );
-        const alphaKey = getMovieAlphaKey(movie.title);
-        card.setAttribute('data-alpha-group', alphaKey);
 
-        if (!availableAlphaKeys.has(alphaKey)) {
-            availableAlphaKeys.add(alphaKey);
-            card.setAttribute('data-alpha-anchor', alphaKey);
+        if (isAlphaSort) {
+            const alphaKey = getMovieAlphaKey(movie.title);
+            card.setAttribute('data-alpha-group', alphaKey);
+
+            if (!availableAlphaKeys.has(alphaKey)) {
+                availableAlphaKeys.add(alphaKey);
+                card.setAttribute('data-alpha-anchor', alphaKey);
+            }
         }
 
         dom.homeAllMoviesGrid.appendChild(card);

@@ -157,3 +157,135 @@ export function createMovieCard(movie, onSelectMovie) {
 
     return card;
 }
+
+function getMovieDateSortKey(movie) {
+    const dateStr = (movie?.release_date || '').trim();
+    if (dateStr) return dateStr;
+    const yearStr = String(movie?.release_year || '').trim();
+    return /^\d{4}$/.test(yearStr) ? `${yearStr}-00-00` : '';
+}
+
+export function sortMoviesList(movies, field = 'alpha', dir = 'asc') {
+    const multiplier = dir === 'desc' ? -1 : 1;
+
+    return [...movies].sort((a, b) => {
+        const titleCmp = (a.title || '').localeCompare(b.title || '', undefined, {
+            numeric: true,
+            sensitivity: 'base'
+        });
+
+        if (field === 'rating') {
+            const ratingA = parseFloat(a.rating) || 0;
+            const ratingB = parseFloat(b.rating) || 0;
+            const ratingDiff = ratingA - ratingB;
+            if (Math.abs(ratingDiff) > 0.001) return ratingDiff * multiplier;
+            return titleCmp;
+        }
+
+        if (field === 'year') {
+            const dateA = getMovieDateSortKey(a);
+            const dateB = getMovieDateSortKey(b);
+            if (!dateA && !dateB) return titleCmp;
+            if (!dateA) return 1;
+            if (!dateB) return -1;
+
+            const dateCmp = dateA.localeCompare(dateB);
+            if (dateCmp !== 0) return dateCmp * multiplier;
+            return titleCmp;
+        }
+
+        return titleCmp * multiplier;
+    });
+}
+
+export function syncSortControlUI(fieldBtn, dirBtn, sortState, { allowRating = false } = {}) {
+    if (!sortState) return;
+    const isRating = sortState.field === 'rating';
+    const isYear = sortState.field === 'year';
+    const isDesc = sortState.dir === 'desc';
+
+    if (fieldBtn) {
+        const labelEl = fieldBtn.querySelector('.sort-field-label');
+        const labelText = isRating ? 'Rating' : isYear ? 'Year' : (isDesc ? 'Z–A' : 'A–Z');
+        if (labelEl) {
+            labelEl.textContent = labelText;
+        } else {
+            fieldBtn.textContent = labelText;
+        }
+
+        const nextLabel = isRating
+            ? 'Year'
+            : isYear
+                ? 'Alphabet'
+                : (allowRating ? 'Rating' : 'Year');
+        fieldBtn.title = `Switch sort to ${nextLabel}`;
+        fieldBtn.setAttribute('aria-label', fieldBtn.title);
+    }
+
+    if (dirBtn) {
+        dirBtn.classList.toggle('is-desc', isDesc);
+        const dirTooltip = isRating
+            ? (isDesc ? 'Highest to lowest (click to flip)' : 'Lowest to highest (click to flip)')
+            : isYear
+                ? (isDesc ? 'Newest to oldest (click to flip)' : 'Oldest to newest (click to flip)')
+                : (isDesc ? 'Z to A (click to flip)' : 'A to Z (click to flip)');
+        dirBtn.title = dirTooltip;
+        dirBtn.setAttribute('aria-label', dirTooltip);
+    }
+}
+
+export function createSortControl({ field = 'year', dir = 'asc', defaultYearDir = 'asc', onChange }) {
+    const current = { field, dir };
+
+    const groupEl = document.createElement('div');
+    groupEl.className = 'sort-control-group';
+
+    const fieldBtn = document.createElement('button');
+    fieldBtn.type = 'button';
+    fieldBtn.className = 'sort-field-btn';
+    fieldBtn.innerHTML = `
+        <svg class="sort-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="14" y2="6"></line>
+            <line x1="4" y1="12" x2="11" y2="12"></line>
+            <line x1="4" y1="18" x2="8" y2="18"></line>
+            <polyline points="15 15 18 18 21 15"></polyline>
+            <line x1="18" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span class="sort-field-label"></span>
+    `;
+
+    const dirBtn = document.createElement('button');
+    dirBtn.type = 'button';
+    dirBtn.className = 'sort-dir-btn';
+    dirBtn.innerHTML = `
+        <svg class="sort-dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="5 12 12 5 19 12"></polyline>
+        </svg>
+    `;
+
+    syncSortControlUI(fieldBtn, dirBtn, current);
+
+    fieldBtn.addEventListener('click', () => {
+        if (current.field === 'alpha') {
+            current.field = 'year';
+            current.dir = defaultYearDir;
+        } else {
+            current.field = 'alpha';
+            current.dir = 'asc';
+        }
+        syncSortControlUI(fieldBtn, dirBtn, current);
+        onChange?.({ ...current });
+    });
+
+    dirBtn.addEventListener('click', () => {
+        current.dir = current.dir === 'asc' ? 'desc' : 'asc';
+        syncSortControlUI(fieldBtn, dirBtn, current);
+        onChange?.({ ...current });
+    });
+
+    groupEl.appendChild(fieldBtn);
+    groupEl.appendChild(dirBtn);
+
+    return groupEl;
+}

@@ -31,6 +31,7 @@ export const state = {
     peopleDatabase: [],     // Aggregated unique directors & actors with combined roles
     tmdbCache: {},          // Loaded from server-side /api/tmdb-cache
     customMoviesData: {},   // Local metadata loaded from /api/custom-movies
+    brokenLinks: {},        // { [movieId]: [flaggedLink, ...] } from /api/broken-links
     isDatabaseLoading: false,
     isDatabaseLoaded: false,
 
@@ -41,5 +42,9 @@ export const state = {
     latestTmdbSearchQuery: '',
     hasInitializedHomeRandom: false,
     genreFilterStates: {},   // { 'Action': 1 (include) | -1 (exclude) }
-    filterNewOnly: false
+    filterNewOnly: false,
+    homeSort: { field: 'alpha', dir: 'asc' },
+    personSort: { field: 'year', dir: 'desc' },
+    ratedSort: { field: 'rating', dir: 'desc' },
+    collectionSorts: {}      // { [collectionNameLower]: { field: 'year' | 'alpha', dir: 'asc' | 'desc' } }
 };

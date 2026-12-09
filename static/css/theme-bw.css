@@ -275,3 +275,19 @@ html[data-theme="bw"] #video-player-error {
 html[data-theme="bw"] .search-result-item.active {
     box-shadow: inset 3px 0 0 #ffffff;
 }
+
+html[data-theme="bw"] .download-link-row.is-broken .download-link-btn {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+}
+
+html[data-theme="bw"] .download-broken-badge {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+html[data-theme="bw"] .download-dropdown-item.is-flag,
+html[data-theme="bw"] .download-dropdown-item.is-resolve,
+html[data-theme="bw"] .download-dropdown-item.is-danger {
+    color: #e5e5e5;
+}

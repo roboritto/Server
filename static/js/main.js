@@ -19,10 +19,22 @@ import {
     initHomeCatalogFilters,
     renderHomeRandomMovies,
     toggleNewMoviesFilter,
-    clearAllCatalogFilters
+    clearAllCatalogFilters,
+    toggleHomeSortField,
+    flipHomeSortDirection
 } from './home.js';
-import { updateRatedFilterHeartsUI, renderRatedMoviesPage } from './rated.js';
-import { openRandomMoviePage, handleToggleHideMovie } from './movie.js';
+import { togglePersonSortField, flipPersonSortDirection } from './person.js';
+import {
+    updateRatedFilterHeartsUI,
+    renderRatedMoviesPage,
+    toggleRatedSortField,
+    flipRatedSortDirection
+} from './rated.js';
+import {
+    openRandomMoviePage,
+    handleToggleHideMovie,
+    closeAllDownloadLinkMenus
+} from './movie.js';
 import {
     openVideoPlayerForCurrentMovie,
     closeVideoPlayerModal,
@@ -119,8 +131,14 @@ dom.toggleFiltersBtn?.addEventListener('click', () => {
 
 dom.clearAllFiltersBtn?.addEventListener('click', clearAllCatalogFilters);
 dom.filterNewBtn?.addEventListener('click', toggleNewMoviesFilter);
+dom.homeSortFieldBtn?.addEventListener('click', toggleHomeSortField);
+dom.homeSortDirBtn?.addEventListener('click', flipHomeSortDirection);
+dom.personSortFieldBtn?.addEventListener('click', togglePersonSortField);
+dom.personSortDirBtn?.addEventListener('click', flipPersonSortDirection);
 
 // --- 4. Rated Page Listeners ---
+dom.ratedSortFieldBtn?.addEventListener('click', toggleRatedSortField);
+dom.ratedSortDirBtn?.addEventListener('click', flipRatedSortDirection);
 dom.ratedFilterHearts.forEach((heartEl) => {
     heartEl.addEventListener('click', (event) => {
         const heartIndex = parseInt(heartEl.getAttribute('data-heart-index'), 10);
@@ -334,6 +352,9 @@ dom.tmdbSearchInput?.addEventListener('input', () => {
 document.addEventListener('click', (event) => {
     if (dom.homeSearchForm && !dom.homeSearchForm.contains(event.target)) {
         dom.homeSearchResults?.classList.add('hidden');
+    }
+    if (!event.target.closest('.download-link-menu-wrap')) {
+        closeAllDownloadLinkMenus();
     }
 });
 

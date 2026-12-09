@@ -59,3 +59,17 @@ class DefaultThemeUpdate(BaseModel):
     theme_id: str
     custom_palette: Optional[Dict[str, Dict[str, float]]] = None
     custom_vars: Optional[Dict[str, str]] = None
+
+
+class BrokenLinkRequest(BaseModel):
+    movie_id: str
+    link: str
+
+
+class MovieLinkEditRequest(BaseModel):
+    old_link: str
+    new_link: str
+
+
+class MovieLinkDeleteRequest(BaseModel):
+    link: str

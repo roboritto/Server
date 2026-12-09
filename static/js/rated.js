@@ -1,6 +1,11 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
-import { getHeartSvgMarkup, createMovieCard } from './utils.js';
+import {
+    getHeartSvgMarkup,
+    createMovieCard,
+    sortMoviesList,
+    syncSortControlUI
+} from './utils.js';
 import { openMoviePage } from './movie.js';
 
 export function updateRatedFilterHeartsUI(ratingVal) {
@@ -18,8 +23,28 @@ export function updateRatedFilterHeartsUI(ratingVal) {
     });
 }
 
+export function toggleRatedSortField() {
+    if (state.ratedSort.field === 'rating') {
+        state.ratedSort = { field: 'year', dir: 'desc' };
+    } else if (state.ratedSort.field === 'year') {
+        state.ratedSort = { field: 'alpha', dir: 'asc' };
+    } else {
+        state.ratedSort = { field: 'rating', dir: 'desc' };
+    }
+    renderRatedMoviesPage();
+}
+
+export function flipRatedSortDirection() {
+    state.ratedSort.dir = state.ratedSort.dir === 'asc' ? 'desc' : 'asc';
+    renderRatedMoviesPage();
+}
+
 export function renderRatedMoviesPage() {
     if (!dom.ratedMoviesGrid) return;
+
+    syncSortControlUI(dom.ratedSortFieldBtn, dom.ratedSortDirBtn, state.ratedSort, {
+        allowRating: true
+    });
 
     let ratedMovies = state.moviesDatabase.filter((movie) => (parseFloat(movie.rating) || 0) > 0);
 
@@ -30,19 +55,19 @@ export function renderRatedMoviesPage() {
         });
     }
 
-    ratedMovies.sort((a, b) => {
-        const ratingDiff = (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0);
-        if (Math.abs(ratingDiff) > 0.001) return ratingDiff;
-        return (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' });
-    });
+    const sortedMovies = sortMoviesList(
+        ratedMovies,
+        state.ratedSort.field,
+        state.ratedSort.dir
+    );
 
     if (dom.ratedMoviesCountBadge) {
-        dom.ratedMoviesCountBadge.textContent = `${ratedMovies.length}`;
+        dom.ratedMoviesCountBadge.textContent = `${sortedMovies.length}`;
     }
 
     dom.ratedMoviesGrid.innerHTML = '';
 
-    if (ratedMovies.length === 0) {
+    if (sortedMovies.length === 0) {
         const emptyText = state.activeRatedFilter > 0
             ? `No movies found with a ${state.activeRatedFilter.toFixed(1)} rating.`
             : 'No rated movies yet.';
@@ -50,7 +75,7 @@ export function renderRatedMoviesPage() {
         return;
     }
 
-    ratedMovies.forEach((movie) => {
+    sortedMovies.forEach((movie) => {
         dom.ratedMoviesGrid.appendChild(createMovieCard(movie, openMoviePage));
     });
 }

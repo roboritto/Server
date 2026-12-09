@@ -379,6 +379,7 @@
 .collection-header-row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.85rem;
     margin-bottom: 1rem;
@@ -386,6 +387,13 @@
 
 .collection-header-row .movie-section-heading {
     margin-bottom: 0;
+}
+
+.collection-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
 }
 
 .collection-download-btn {

@@ -1,17 +1,69 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
-import { createMovieCard } from './utils.js';
+import { createMovieCard, sortMoviesList, syncSortControlUI } from './utils.js';
 import { pushCurrentStateToHistory, navigateToPage } from './navigation.js';
 import { openMoviePage } from './movie.js';
 
-export function openPersonPage(personIdentifier, recordHistory = true) {
-    if (!dom.personPage) return;
-
-    const person = state.peopleDatabase.find(
+function findPersonByIdentifier(personIdentifier) {
+    return state.peopleDatabase.find(
         (p) =>
             (p.id && String(p.id) === String(personIdentifier)) ||
             p.name.toLowerCase() === String(personIdentifier).toLowerCase()
     );
+}
+
+export function renderPersonFilmography(personObj = null) {
+    if (!dom.personMoviesGrid) return;
+
+    const person = personObj || findPersonByIdentifier(state.currentPersonId);
+    if (!person) return;
+
+    syncSortControlUI(dom.personSortFieldBtn, dom.personSortDirBtn, state.personSort);
+
+    const personMovies = state.moviesDatabase.filter((movie) => {
+        const directed = (movie.directors || []).some(
+            (d) =>
+                (d.id && person.id && String(d.id) === String(person.id)) ||
+                d.name.toLowerCase() === person.name.toLowerCase()
+        );
+        const acted = (movie.cast || []).some(
+            (a) =>
+                (a.id && person.id && String(a.id) === String(person.id)) ||
+                a.name.toLowerCase() === person.name.toLowerCase()
+        );
+        return directed || acted;
+    });
+
+    const sortedMovies = sortMoviesList(
+        personMovies,
+        state.personSort.field,
+        state.personSort.dir
+    );
+
+    dom.personMoviesGrid.innerHTML = '';
+    sortedMovies.forEach((movie) => {
+        dom.personMoviesGrid.appendChild(createMovieCard(movie, openMoviePage));
+    });
+}
+
+export function togglePersonSortField() {
+    if (state.personSort.field === 'alpha') {
+        state.personSort = { field: 'year', dir: 'desc' };
+    } else {
+        state.personSort = { field: 'alpha', dir: 'asc' };
+    }
+    renderPersonFilmography();
+}
+
+export function flipPersonSortDirection() {
+    state.personSort.dir = state.personSort.dir === 'asc' ? 'desc' : 'asc';
+    renderPersonFilmography();
+}
+
+export function openPersonPage(personIdentifier, recordHistory = true) {
+    if (!dom.personPage) return;
+
+    const person = findPersonByIdentifier(personIdentifier);
     if (!person) return;
 
     const personKey = person.id ? String(person.id) : person.name;
@@ -31,32 +83,7 @@ export function openPersonPage(personIdentifier, recordHistory = true) {
     if (dom.personRoleLabel) dom.personRoleLabel.textContent = person.role || '';
     if (dom.personName) dom.personName.textContent = person.name;
 
-    const personMovies = state.moviesDatabase.filter((movie) => {
-        const directed = (movie.directors || []).some(
-            (d) =>
-                (d.id && person.id && String(d.id) === String(person.id)) ||
-                d.name.toLowerCase() === person.name.toLowerCase()
-        );
-        const acted = (movie.cast || []).some(
-            (a) =>
-                (a.id && person.id && String(a.id) === String(person.id)) ||
-                a.name.toLowerCase() === person.name.toLowerCase()
-        );
-        return directed || acted;
-    });
-
-    personMovies.sort((a, b) => {
-        const dateA = a.release_date || '0000-00-00';
-        const dateB = b.release_date || '0000-00-00';
-        return dateB.localeCompare(dateA);
-    });
-
-    if (dom.personMoviesGrid) {
-        dom.personMoviesGrid.innerHTML = '';
-        personMovies.forEach((movie) => {
-            dom.personMoviesGrid.appendChild(createMovieCard(movie, openMoviePage));
-        });
-    }
+    renderPersonFilmography(person);
 
     navigateToPage('person-page', null, false);
 }

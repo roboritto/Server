@@ -24,6 +24,8 @@ from backend.config import (
 _tmdb_cache_lock = threading.Lock()
 _custom_movies_lock = threading.Lock()
 _hidden_movies_lock = threading.Lock()
+_broken_links_lock = threading.Lock()
+BROKEN_LINKS_FILE = "broken_links.json"
 
 def read_csv() -> List[dict]:
     if not os.path.exists(CSV_FILE):
@@ -428,3 +430,87 @@ def save_default_theme_config(payload: dict) -> dict:
     tmp_path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
     os.replace(tmp_path, DEFAULT_THEME_FILE)
     return clean
+
+
+def load_broken_links() -> dict[str, list[str]]:
+    """Loads { movie_id: [flagged_link, ...] } from broken_links.json."""
+    if not os.path.exists(BROKEN_LINKS_FILE):
+        return {}
+    try:
+        with open(BROKEN_LINKS_FILE, mode="r", encoding="utf-8") as f:
+            raw = json.load(f)
+        if not isinstance(raw, dict):
+            return {}
+
+        cleaned: dict[str, list[str]] = {}
+        for movie_id, links in raw.items():
+            key = str(movie_id).strip()
+            if not key or not isinstance(links, list):
+                continue
+            unique_links: list[str] = []
+            for entry in links:
+                val = str(entry).strip()
+                if val and val not in unique_links:
+                    unique_links.append(val)
+            if unique_links:
+                cleaned[key] = unique_links
+        return cleaned
+    except Exception as e:
+        print(f"Warning: Could not read {BROKEN_LINKS_FILE}: {e}")
+        return {}
+
+
+def flag_broken_link(movie_id: str, link: str) -> list[str]:
+    """Adds a flagged link under movie_id in broken_links.json atomically."""
+    key = str(movie_id).strip()
+    clean_link = str(link).strip()
+    if not key or not clean_link:
+        raise ValueError("movie_id and link are required")
+
+    with _broken_links_lock:
+        data = load_broken_links()
+        movie_links = data.get(key, [])
+        if clean_link not in movie_links:
+            movie_links.append(clean_link)
+            data[key] = movie_links
+            _write_json_atomic(BROKEN_LINKS_FILE, data, indent=2)
+        return list(movie_links)
+
+
+def resolve_broken_link(movie_id: str, link: str) -> list[str]:
+    """Removes a flagged link from broken_links.json and prunes empty movie entries."""
+    key = str(movie_id).strip()
+    clean_link = str(link).strip()
+    if not key or not clean_link:
+        return []
+
+    with _broken_links_lock:
+        data = load_broken_links()
+        existing = data.get(key, [])
+        if not existing:
+            return []
+
+        remaining = [l for l in existing if l != clean_link]
+        if len(remaining) != len(existing):
+            if remaining:
+                data[key] = remaining
+            else:
+                data.pop(key, None)
+            _write_json_atomic(BROKEN_LINKS_FILE, data, indent=2)
+        return remaining
+
+
+def remove_movie_broken_links(movie_id: str):
+    """Removes all broken link entries for a deleted movie."""
+    key = str(movie_id).strip()
+    if not key or not os.path.exists(BROKEN_LINKS_FILE):
+        return
+
+    with _broken_links_lock:
+        data = load_broken_links()
+        if key in data:
+            del data[key]
+            try:
+                _write_json_atomic(BROKEN_LINKS_FILE, data, indent=2)
+            except Exception as e:
+                print(f"Warning: Could not update {BROKEN_LINKS_FILE} on delete: {e}")

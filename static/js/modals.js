@@ -845,6 +845,7 @@ export async function handleDeleteCurrentMovie() {
 
         state.rawCsvMovies = state.rawCsvMovies.filter((row) => String(row.movie_id) !== idToDelete);
         state.moviesDatabase = state.moviesDatabase.filter((m) => String(m.movie_id) !== idToDelete);
+        delete state.brokenLinks[idToDelete];
         rebuildPeopleIndex();
 
         renderHomeAllMovies();

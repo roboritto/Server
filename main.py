@@ -34,11 +34,14 @@ from backend.streaming import (
     start_prepare_mp4_job,
 )
 from backend.models import (
+    BrokenLinkRequest,
     CollectionDownloadRequest,
     CustomMovieCreate,
     DefaultThemeUpdate,
     LocalFileDownloadRequest,
     Movie,
+    MovieLinkDeleteRequest,
+    MovieLinkEditRequest,
     MovieUpdate,
     PrecacheQueueRequest,
     TmdbCacheUpdate,
@@ -64,6 +67,10 @@ from backend.storage import (
     save_custom_movie,
     toggle_hidden_movie,
     write_csv,
+    flag_broken_link,
+    load_broken_links,
+    remove_movie_broken_links,
+    resolve_broken_link,
 )
 
 app = FastAPI(title="Cine.ma API")
@@ -243,6 +250,7 @@ def delete_movie(movie_id: str, request: Request):
     remove_from_known_movies(target_id)
     remove_from_tmdb_cache(target_id)
     remove_from_hidden_movies(target_id)
+    remove_movie_broken_links(target_id)
     return {"status": "success", "message": "Movie deleted"}
 
 
@@ -604,6 +612,131 @@ def clear_admin_stream_cache(request: Request):
         "status": "ok",
         **result,
         "queue_status": get_precache_queue_status(),
+    }
+
+
+def _parse_csv_links(link_str: str) -> list[str]:
+    return [part.strip() for part in (link_str or "").split(",") if part.strip()]
+
+
+# --- Broken Links & Admin Link Management Endpoints ---
+@app.get("/api/broken-links", dependencies=[Security(verify_token)])
+def get_broken_links():
+    """Returns all flagged broken links keyed by movie_id."""
+    return load_broken_links()
+
+
+@app.post("/api/broken-links/flag", dependencies=[Security(verify_token)])
+def flag_movie_broken_link(payload: BrokenLinkRequest, request: Request):
+    """Flags a download link as broken (available to both Admin and Guests)."""
+    movie_id = str(payload.movie_id).strip()
+    link = str(payload.link).strip()
+    if not movie_id or not link:
+        raise HTTPException(status_code=400, detail="movie_id and link are required")
+
+    hidden_ids = get_hidden_ids_for_request(request)
+    if movie_id in hidden_ids:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    rows = read_csv()
+    target_row = next((r for r in rows if str(r.get("movie_id", "")).strip() == movie_id), None)
+    if not target_row:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    existing_links = _parse_csv_links(target_row.get("link", ""))
+    if link not in existing_links:
+        raise HTTPException(status_code=404, detail="Link not found on this movie")
+
+    updated_flags = flag_broken_link(movie_id, link)
+    return {"status": "ok", "movie_id": movie_id, "broken_links": updated_flags}
+
+
+@app.post("/api/broken-links/resolve", dependencies=[Security(verify_token)])
+def resolve_movie_broken_link(payload: BrokenLinkRequest, request: Request):
+    """Resolves a broken link flag and deletes it from broken_links.json (admin-only)."""
+    if not is_admin_request(request):
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    movie_id = str(payload.movie_id).strip()
+    link = str(payload.link).strip()
+    updated_flags = resolve_broken_link(movie_id, link)
+    return {"status": "ok", "movie_id": movie_id, "broken_links": updated_flags}
+
+
+@app.put("/api/admin/movies/{movie_id}/link", dependencies=[Security(verify_token)])
+def edit_movie_link(movie_id: str, payload: MovieLinkEditRequest, request: Request):
+    """Edits a single link in movie_database.csv and auto-resolves its broken flag (admin-only)."""
+    if not is_admin_request(request):
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    target_id = str(movie_id).strip()
+    old_link = str(payload.old_link).strip()
+    new_link = str(payload.new_link).strip()
+
+    if not old_link or not new_link:
+        raise HTTPException(status_code=400, detail="Both old_link and new_link are required")
+    if "," in new_link:
+        raise HTTPException(status_code=400, detail="Links and local file paths cannot contain commas")
+
+    rows = read_csv()
+    target_row = next((r for r in rows if str(r.get("movie_id", "")).strip() == target_id), None)
+    if not target_row:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    links = _parse_csv_links(target_row.get("link", ""))
+    try:
+        idx = links.index(old_link)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Original link not found on this movie")
+
+    if any(i != idx and existing.lower() == new_link.lower() for i, existing in enumerate(links)):
+        raise HTTPException(status_code=400, detail="This link or file path is already saved for this movie")
+
+    links[idx] = new_link
+    updated_link_str = ", ".join(links)
+    target_row["link"] = updated_link_str
+    write_csv(rows)
+
+    updated_flags = resolve_broken_link(target_id, old_link)
+    return {
+        "status": "ok",
+        "movie_id": target_id,
+        "link": updated_link_str,
+        "broken_links": updated_flags,
+    }
+
+
+@app.delete("/api/admin/movies/{movie_id}/link", dependencies=[Security(verify_token)])
+def delete_movie_link(movie_id: str, payload: MovieLinkDeleteRequest, request: Request):
+    """Deletes a single link from movie_database.csv and auto-resolves its broken flag (admin-only)."""
+    if not is_admin_request(request):
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    target_id = str(movie_id).strip()
+    target_link = str(payload.link).strip()
+    if not target_link:
+        raise HTTPException(status_code=400, detail="link is required")
+
+    rows = read_csv()
+    target_row = next((r for r in rows if str(r.get("movie_id", "")).strip() == target_id), None)
+    if not target_row:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    links = _parse_csv_links(target_row.get("link", ""))
+    if target_link not in links:
+        raise HTTPException(status_code=404, detail="Link not found on this movie")
+
+    remaining = [l for l in links if l != target_link]
+    updated_link_str = ", ".join(remaining)
+    target_row["link"] = updated_link_str
+    write_csv(rows)
+
+    updated_flags = resolve_broken_link(target_id, target_link)
+    return {
+        "status": "ok",
+        "movie_id": target_id,
+        "link": updated_link_str,
+        "broken_links": updated_flags,
     }
 
 

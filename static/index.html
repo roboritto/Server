@@ -233,6 +233,24 @@
                                 <span id="all-movies-count-badge" class="movies-count-badge">0</span>
                             </div>
                             <div class="all-movies-filter-controls">
+                                <div class="sort-control-group">
+                                    <button id="home-sort-field-btn" class="sort-field-btn" type="button" title="Switch sort to Year">
+                                        <svg class="sort-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <line x1="4" y1="6" x2="14" y2="6"></line>
+                                            <line x1="4" y1="12" x2="11" y2="12"></line>
+                                            <line x1="4" y1="18" x2="8" y2="18"></line>
+                                            <polyline points="15 15 18 18 21 15"></polyline>
+                                            <line x1="18" y1="6" x2="18" y2="18"></line>
+                                        </svg>
+                                        <span class="sort-field-label">A–Z</span>
+                                    </button>
+                                    <button id="home-sort-dir-btn" class="sort-dir-btn" type="button" title="A to Z (click to flip)">
+                                        <svg class="sort-dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <line x1="12" y1="19" x2="12" y2="5"></line>
+                                            <polyline points="5 12 12 5 19 12"></polyline>
+                                        </svg>
+                                    </button>
+                                </div>
                                 <button id="filter-new-btn" class="filter-control-btn" type="button">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9L12 3z"></path>
@@ -273,9 +291,30 @@
             <!-- Page 2: Rated & Reviewed Movies Page -->
             <section id="rated-page" class="page-view hidden">
                 <div id="rated-page-header">
-                    <div class="rated-title-group">
-                        <h1 class="page-title">Rated Movies</h1>
-                        <span id="rated-movies-count-badge" class="movies-count-badge">0</span>
+                    <div class="rated-header-top">
+                        <div class="rated-title-group">
+                            <h1 class="page-title">Rated Movies</h1>
+                            <span id="rated-movies-count-badge" class="movies-count-badge">0</span>
+                        </div>
+
+                        <div class="sort-control-group">
+                            <button id="rated-sort-field-btn" class="sort-field-btn" type="button" title="Switch sort to Year">
+                                <svg class="sort-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="4" y1="6" x2="14" y2="6"></line>
+                                    <line x1="4" y1="12" x2="11" y2="12"></line>
+                                    <line x1="4" y1="18" x2="8" y2="18"></line>
+                                    <polyline points="15 15 18 18 21 15"></polyline>
+                                    <line x1="18" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                                <span class="sort-field-label">Rating</span>
+                            </button>
+                            <button id="rated-sort-dir-btn" class="sort-dir-btn is-desc" type="button" title="Highest to lowest (click to flip)">
+                                <svg class="sort-dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                                    <polyline points="5 12 12 5 19 12"></polyline>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div id="rated-filter-hearts">
@@ -405,7 +444,27 @@
                 </div>
 
                 <div id="person-filmography-section">
-                    <h2 class="movie-section-heading">Filmography</h2>
+                    <div class="person-filmography-header">
+                        <h2 class="movie-section-heading">Filmography</h2>
+                        <div class="sort-control-group">
+                            <button id="person-sort-field-btn" class="sort-field-btn" type="button" title="Switch sort to Alphabet">
+                                <svg class="sort-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="4" y1="6" x2="14" y2="6"></line>
+                                    <line x1="4" y1="12" x2="11" y2="12"></line>
+                                    <line x1="4" y1="18" x2="8" y2="18"></line>
+                                    <polyline points="15 15 18 18 21 15"></polyline>
+                                    <line x1="18" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                                <span class="sort-field-label">Year</span>
+                            </button>
+                            <button id="person-sort-dir-btn" class="sort-dir-btn is-desc" type="button" title="Newest to oldest (click to flip)">
+                                <svg class="sort-dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                                    <polyline points="5 12 12 5 19 12"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     <div id="person-movies-grid" class="movies-grid"></div>
                 </div>
             </section>

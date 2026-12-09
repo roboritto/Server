@@ -50,6 +50,8 @@ export const dom = {
     homeRandomGrid: document.getElementById('home-random-grid'),
     homeAllMoviesSection: document.getElementById('home-all-movies-section'),
     allMoviesCountBadge: document.getElementById('all-movies-count-badge'),
+    homeSortFieldBtn: document.getElementById('home-sort-field-btn'),
+    homeSortDirBtn: document.getElementById('home-sort-dir-btn'),
     filterNewBtn: document.getElementById('filter-new-btn'),
     toggleFiltersBtn: document.getElementById('toggle-filters-btn'),
     clearAllFiltersBtn: document.getElementById('clear-all-filters-btn'),
@@ -60,6 +62,8 @@ export const dom = {
 
     // Rated & Reviewed Page
     ratedMoviesCountBadge: document.getElementById('rated-movies-count-badge'),
+    ratedSortFieldBtn: document.getElementById('rated-sort-field-btn'),
+    ratedSortDirBtn: document.getElementById('rated-sort-dir-btn'),
     ratedFilterHearts: document.querySelectorAll('.rated-filter-heart'),
     ratedMoviesGrid: document.getElementById('rated-movies-grid'),
 
@@ -88,6 +92,8 @@ export const dom = {
     personAvatarContainer: document.getElementById('person-avatar-container'),
     personRoleLabel: document.getElementById('person-role-label'),
     personName: document.getElementById('person-name'),
+    personSortFieldBtn: document.getElementById('person-sort-field-btn'),
+    personSortDirBtn: document.getElementById('person-sort-dir-btn'),
     personMoviesGrid: document.getElementById('person-movies-grid'),
 
     // Modal 1: Search Database

@@ -261,3 +261,63 @@
     color: var(--text-muted);
     font-size: 0.95rem;
 }
+
+/* --- Shared Sort By + Flip Control --- */
+.sort-control-group {
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.sort-field-btn,
+.sort-dir-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.sort-field-btn {
+    padding: 0.48rem 0.78rem;
+}
+
+.sort-dir-btn {
+    padding: 0.48rem 0.6rem;
+    border-left: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.sort-field-btn:hover,
+.sort-dir-btn:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-white);
+}
+
+.sort-field-icon {
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.sort-dir-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    transition: transform 0.22s ease;
+}
+
+.sort-dir-btn.is-desc .sort-dir-icon {
+    transform: rotate(180deg);
+}
