@@ -277,6 +277,10 @@
     min-width: 0;
 }
 
+.download-link-btn.is-copied {
+    background-color: var(--accent-green);
+}
+
 .download-link-row.is-broken .download-link-btn {
     box-shadow: inset 0 0 0 1.5px rgba(245, 158, 11, 0.75);
 }

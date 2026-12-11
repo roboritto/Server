@@ -207,6 +207,50 @@ function isHttpLink(entry) {
     return /^https?:\/\//i.test((entry || '').trim());
 }
 
+const COPY_ONLY_DOWNLOAD_HOSTS = [
+    'pixeldrain.com',
+    'pixeldrain.net',
+    'pixeldrain.dev',
+    'pixeld.in'
+];
+
+function isCopyOnlyDownloadUrl(entry) {
+    if (!isHttpLink(entry)) return false;
+    try {
+        const host = new URL(entry.trim()).hostname.toLowerCase();
+        return COPY_ONLY_DOWNLOAD_HOSTS.some(
+            (domain) => host === domain || host.endsWith(`.${domain}`)
+        );
+    } catch {
+        return false;
+    }
+}
+
+async function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+
+    // Fallback for plain HTTP (e.g., local LAN / Tailscale IP)
+    const tempTextarea = document.createElement('textarea');
+    tempTextarea.value = text;
+    tempTextarea.setAttribute('readonly', '');
+    tempTextarea.style.position = 'fixed';
+    tempTextarea.style.top = '-9999px';
+    tempTextarea.style.opacity = '0';
+    document.body.appendChild(tempTextarea);
+    tempTextarea.focus();
+    tempTextarea.select();
+    tempTextarea.setSelectionRange(0, text.length);
+
+    const copied = document.execCommand('copy');
+    tempTextarea.remove();
+    if (!copied) {
+        throw new Error('Clipboard copy failed');
+    }
+}
+
 async function handleDownloadLocalFile(movieId, filePath, btnEl) {
     if (state.isDemoMode) {
         alert('Local file downloads require the self-hosted Python backend.');
@@ -464,7 +508,10 @@ export function renderDownloadModalLinks(movie) {
 
     links.forEach((entry, idx) => {
         const isUrl = isHttpLink(entry);
-        const baseLabel = links.length > 1 ? `Download ${idx + 1}` : 'Download';
+        const isCopyOnly = isCopyOnlyDownloadUrl(entry);
+        const baseLabel = isCopyOnly
+            ? (links.length > 1 ? `Copy Link ${idx + 1}` : 'Copy Link')
+            : (links.length > 1 ? `Download ${idx + 1}` : 'Download');
         const isBroken = isLinkFlaggedBroken(movie.movie_id, entry);
 
         const rowEl = document.createElement('div');
@@ -481,18 +528,55 @@ export function renderDownloadModalLinks(movie) {
                </span>`
             : '';
 
+        const actionIconSvg = isCopyOnly
+            ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+               </svg>`
+            : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+               </svg>`;
+
         const mainBtnContent = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
+            ${actionIconSvg}
             <span class="download-link-btn-label">${baseLabel}</span>
             ${brokenBadgeHtml}
         `;
 
         let actionEl;
-        if (isUrl) {
+        let copyResetTimer = null;
+
+        const triggerCopyLink = async () => {
+            const labelEl = actionEl?.querySelector('.download-link-btn-label');
+            try {
+                await copyTextToClipboard(entry);
+                actionEl?.classList.add('is-copied');
+                if (labelEl && !actionEl.disabled) {
+                    labelEl.textContent = 'Copied!';
+                }
+                clearTimeout(copyResetTimer);
+                copyResetTimer = setTimeout(() => {
+                    actionEl?.classList.remove('is-copied');
+                    if (labelEl && !actionEl.disabled) {
+                        labelEl.textContent = baseLabel;
+                    }
+                }, 1800);
+            } catch (error) {
+                console.error('Copy link error:', error);
+                window.prompt('Copy this link:', entry);
+            }
+        };
+
+        if (isCopyOnly) {
+            actionEl = document.createElement('button');
+            actionEl.type = 'button';
+            actionEl.className = 'download-link-btn is-copy-link';
+            actionEl.title = `Copy link: ${entry}`;
+            actionEl.innerHTML = mainBtnContent;
+            actionEl.addEventListener('click', triggerCopyLink);
+        } else if (isUrl) {
             actionEl = document.createElement('a');
             actionEl.href = entry;
             actionEl.target = '_blank';
@@ -549,6 +633,8 @@ export function renderDownloadModalLinks(movie) {
             }
             dropdown.appendChild(item);
         };
+
+        addMenuItem('Copy Link', triggerCopyLink);
 
         if (state.isAdmin) {
             addMenuItem('Edit Link', () => openInlineLinkEditor(rowEl, movie, entry));
