@@ -1,0 +1,400 @@
+/* --- Popup 4: Add to Collection Modal --- */
+.collection-modal-box {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    max-width: 460px;
+    max-height: 80vh;
+    text-align: left;
+    padding: 1.75rem;
+}
+
+#collection-search-form {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+#collection-search-input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+#collection-search-input:focus {
+    border-color: var(--accent-blue);
+}
+
+#add-new-collection-btn {
+    padding: 0.75rem 1.15rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: var(--accent-blue);
+    color: var(--text-white);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    flex-shrink: 0;
+}
+
+#add-new-collection-btn:hover {
+    background-color: var(--accent-blue-hover);
+}
+
+#add-new-collection-btn:disabled {
+    background-color: var(--btn-disabled);
+    cursor: not-allowed;
+}
+
+#collection-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow-y: auto;
+    max-height: 50vh;
+    padding-right: 0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+.collection-option-item {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.5rem;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.collection-option-item:hover {
+    background-color: var(--bg-surface-hover);
+}
+
+.collection-option-item.selected {
+    border-color: var(--accent-blue);
+    background-color: rgba(59, 130, 246, 0.12);
+}
+
+.collection-checkmark-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 0.35rem;
+    border: 2px solid var(--border-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: transparent;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.collection-option-item.selected .collection-checkmark-box {
+    background-color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--text-white);
+}
+
+.collection-checkmark-box svg {
+    width: 14px;
+    height: 14px;
+}
+
+.collection-option-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.collection-reorder-trigger {
+    width: 32px;
+    height: 32px;
+    border-radius: 0.4rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.collection-reorder-trigger:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+}
+
+.collection-reorder-trigger.has-custom-order {
+    border-color: var(--accent-sky);
+    color: var(--accent-sky);
+}
+
+.collection-reorder-trigger svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Custom Collection Order Sub-View */
+.collection-reorder-view {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.collection-reorder-header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.collection-reorder-back-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.collection-reorder-back-btn:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+}
+
+.collection-reorder-back-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.collection-reorder-title-wrap {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.collection-reorder-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.collection-reorder-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.collection-reorder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 38vh;
+    overflow-y: auto;
+    padding-right: 0.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+.collection-reorder-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    cursor: grab;
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s, opacity 0.15s;
+}
+
+.collection-reorder-item:active {
+    cursor: grabbing;
+}
+
+.collection-reorder-item.is-current-movie {
+    border-color: var(--accent-sky);
+}
+
+.collection-reorder-item.is-dragging {
+    opacity: 0.45;
+}
+
+.collection-reorder-item.drag-over {
+    border-color: var(--accent-blue);
+    background-color: var(--bg-surface-hover);
+}
+
+.collection-reorder-handle {
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.collection-reorder-handle svg {
+    width: 16px;
+    height: 16px;
+}
+
+.collection-reorder-rank {
+    min-width: 20px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.collection-reorder-thumb {
+    width: 28px;
+    height: 42px;
+    border-radius: 0.25rem;
+    object-fit: cover;
+    background-color: var(--bg-surface);
+    flex-shrink: 0;
+}
+
+.collection-reorder-thumb-placeholder {
+    border: 1px solid var(--border-color);
+}
+
+.collection-reorder-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.collection-reorder-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.collection-reorder-year {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.collection-reorder-move-btns {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.collection-reorder-move-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 0.38rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.collection-reorder-move-btn:hover:not(:disabled) {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-hover);
+}
+
+.collection-reorder-move-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.collection-reorder-move-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.collection-reorder-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-top: 0.2rem;
+}
+
+.collection-reorder-reset-btn {
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    background-color: transparent;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+
+.collection-reorder-reset-btn:hover:not(:disabled) {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.collection-reorder-reset-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.collection-reorder-save-btn {
+    flex: 1;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: var(--accent-blue);
+    color: var(--accent-contrast, var(--text-white));
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.collection-reorder-save-btn:hover:not(:disabled) {
+    background-color: var(--accent-blue-hover);
+}
+
+.collection-reorder-save-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

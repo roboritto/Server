@@ -165,14 +165,47 @@ function getMovieDateSortKey(movie) {
     return /^\d{4}$/.test(yearStr) ? `${yearStr}-00-00` : '';
 }
 
-export function sortMoviesList(movies, field = 'alpha', dir = 'asc') {
+export function sortMoviesList(movies, field = 'alpha', dir = 'asc', customOrderIds = null) {
     const multiplier = dir === 'desc' ? -1 : 1;
+    const customRankMap = new Map();
+
+    if (field === 'custom' && Array.isArray(customOrderIds)) {
+        customOrderIds.forEach((id, idx) => {
+            const key = String(id).trim();
+            if (key && !customRankMap.has(key)) {
+                customRankMap.set(key, idx);
+            }
+        });
+    }
 
     return [...movies].sort((a, b) => {
         const titleCmp = (a.title || '').localeCompare(b.title || '', undefined, {
             numeric: true,
             sensitivity: 'base'
         });
+
+        if (field === 'custom') {
+            const idA = String(a.movie_id);
+            const idB = String(b.movie_id);
+            const hasA = customRankMap.has(idA);
+            const hasB = customRankMap.has(idB);
+
+            if (hasA && hasB) {
+                return (customRankMap.get(idA) - customRankMap.get(idB)) * multiplier;
+            }
+            if (hasA !== hasB) {
+                return (hasA ? -1 : 1) * multiplier;
+            }
+
+            // Unordered additions fall back to release date order
+            const dateA = getMovieDateSortKey(a);
+            const dateB = getMovieDateSortKey(b);
+            if (!dateA && !dateB) return titleCmp * multiplier;
+            if (!dateA) return 1;
+            if (!dateB) return -1;
+            const dateCmp = dateA.localeCompare(dateB);
+            return dateCmp !== 0 ? dateCmp * multiplier : titleCmp * multiplier;
+        }
 
         if (field === 'rating') {
             const ratingA = parseFloat(a.rating) || 0;
@@ -198,43 +231,66 @@ export function sortMoviesList(movies, field = 'alpha', dir = 'asc') {
     });
 }
 
-export function syncSortControlUI(fieldBtn, dirBtn, sortState, { allowRating = false } = {}) {
+export function syncSortControlUI(
+    fieldBtn,
+    dirBtn,
+    sortState,
+    { allowRating = false, allowCustom = false } = {}
+) {
     if (!sortState) return;
+    const isCustom = sortState.field === 'custom';
     const isRating = sortState.field === 'rating';
     const isYear = sortState.field === 'year';
     const isDesc = sortState.dir === 'desc';
 
     if (fieldBtn) {
         const labelEl = fieldBtn.querySelector('.sort-field-label');
-        const labelText = isRating ? 'Rating' : isYear ? 'Year' : (isDesc ? 'Z–A' : 'A–Z');
+        const labelText = isCustom
+            ? 'Custom'
+            : isRating
+                ? 'Rating'
+                : isYear
+                    ? 'Year'
+                    : (isDesc ? 'Z–A' : 'A–Z');
         if (labelEl) {
             labelEl.textContent = labelText;
         } else {
             fieldBtn.textContent = labelText;
         }
 
-        const nextLabel = isRating
-            ? 'Year'
-            : isYear
-                ? 'Alphabet'
-                : (allowRating ? 'Rating' : 'Year');
+        let nextLabel = 'Year';
+        if (allowCustom) {
+            nextLabel = isCustom ? 'Year' : isYear ? 'Alphabet' : 'Custom Order';
+        } else if (allowRating) {
+            nextLabel = isRating ? 'Year' : isYear ? 'Alphabet' : 'Rating';
+        } else {
+            nextLabel = isYear ? 'Alphabet' : 'Year';
+        }
         fieldBtn.title = `Switch sort to ${nextLabel}`;
         fieldBtn.setAttribute('aria-label', fieldBtn.title);
     }
 
     if (dirBtn) {
         dirBtn.classList.toggle('is-desc', isDesc);
-        const dirTooltip = isRating
-            ? (isDesc ? 'Highest to lowest (click to flip)' : 'Lowest to highest (click to flip)')
-            : isYear
-                ? (isDesc ? 'Newest to oldest (click to flip)' : 'Oldest to newest (click to flip)')
-                : (isDesc ? 'Z to A (click to flip)' : 'A to Z (click to flip)');
+        const dirTooltip = isCustom
+            ? (isDesc ? 'Reversed custom order (click to flip)' : 'Custom order (click to flip)')
+            : isRating
+                ? (isDesc ? 'Highest to lowest (click to flip)' : 'Lowest to highest (click to flip)')
+                : isYear
+                    ? (isDesc ? 'Newest to oldest (click to flip)' : 'Oldest to newest (click to flip)')
+                    : (isDesc ? 'Z to A (click to flip)' : 'A to Z (click to flip)');
         dirBtn.title = dirTooltip;
         dirBtn.setAttribute('aria-label', dirTooltip);
     }
 }
 
-export function createSortControl({ field = 'year', dir = 'asc', defaultYearDir = 'asc', onChange }) {
+export function createSortControl({
+    field = 'year',
+    dir = 'asc',
+    defaultYearDir = 'asc',
+    allowCustom = false,
+    onChange
+}) {
     const current = { field, dir };
 
     const groupEl = document.createElement('div');
@@ -264,23 +320,34 @@ export function createSortControl({ field = 'year', dir = 'asc', defaultYearDir 
         </svg>
     `;
 
-    syncSortControlUI(fieldBtn, dirBtn, current);
+    syncSortControlUI(fieldBtn, dirBtn, current, { allowCustom });
 
     fieldBtn.addEventListener('click', () => {
-        if (current.field === 'alpha') {
+        if (allowCustom) {
+            if (current.field === 'custom') {
+                current.field = 'year';
+                current.dir = defaultYearDir;
+            } else if (current.field === 'year') {
+                current.field = 'alpha';
+                current.dir = 'asc';
+            } else {
+                current.field = 'custom';
+                current.dir = 'asc';
+            }
+        } else if (current.field === 'alpha') {
             current.field = 'year';
             current.dir = defaultYearDir;
         } else {
             current.field = 'alpha';
             current.dir = 'asc';
         }
-        syncSortControlUI(fieldBtn, dirBtn, current);
+        syncSortControlUI(fieldBtn, dirBtn, current, { allowCustom });
         onChange?.({ ...current });
     });
 
     dirBtn.addEventListener('click', () => {
         current.dir = current.dir === 'asc' ? 'desc' : 'asc';
-        syncSortControlUI(fieldBtn, dirBtn, current);
+        syncSortControlUI(fieldBtn, dirBtn, current, { allowCustom });
         onChange?.({ ...current });
     });
 

@@ -104,8 +104,15 @@ export function renderMovieCollections(movie) {
             return mCols.includes(colKey);
         });
 
+        const hasSavedCustomOrder =
+            Array.isArray(state.collectionOrders?.[colKey]) &&
+            state.collectionOrders[colKey].length > 0;
+
         if (!state.collectionSorts[colKey]) {
-            state.collectionSorts[colKey] = { field: 'year', dir: 'asc' };
+            state.collectionSorts[colKey] = {
+                field: hasSavedCustomOrder ? 'custom' : 'year',
+                dir: 'asc'
+            };
         }
         let currentSortedMovies = [];
 
@@ -128,7 +135,13 @@ export function renderMovieCollections(movie) {
 
         const renderCollectionCards = () => {
             const colSort = state.collectionSorts[colKey];
-            currentSortedMovies = sortMoviesList(matchingMovies, colSort.field, colSort.dir);
+            const customOrderIds = state.collectionOrders?.[colKey] || null;
+            currentSortedMovies = sortMoviesList(
+                matchingMovies,
+                colSort.field,
+                colSort.dir,
+                customOrderIds
+            );
             listEl.innerHTML = '';
 
             currentSortedMovies.forEach((colMovie) => {
@@ -167,6 +180,7 @@ export function renderMovieCollections(movie) {
             field: state.collectionSorts[colKey].field,
             dir: state.collectionSorts[colKey].dir,
             defaultYearDir: 'asc',
+            allowCustom: true,
             onChange: (nextSort) => {
                 state.collectionSorts[colKey] = nextSort;
                 renderCollectionCards();

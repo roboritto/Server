@@ -32,6 +32,7 @@ export const state = {
     tmdbCache: {},          // Loaded from server-side /api/tmdb-cache
     customMoviesData: {},   // Local metadata loaded from /api/custom-movies
     brokenLinks: {},        // { [movieId]: [flaggedLink, ...] } from /api/broken-links
+    collectionOrders: {},   // { [collectionNameLower]: [movieId, ...] } from /api/collection-orders
     isDatabaseLoading: false,
     isDatabaseLoaded: false,
 

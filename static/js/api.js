@@ -296,11 +296,12 @@ export async function startBackgroundDatabaseLoad() {
 
     try {
         const authHeaders = getAuthHeaders();
-        const [moviesRes, customRes, cacheRes, brokenLinksRes] = await Promise.all([
+        const [moviesRes, customRes, cacheRes, brokenLinksRes, collectionOrdersRes] = await Promise.all([
             fetch('/api/movies', { method: 'GET', headers: authHeaders }),
             fetch('/api/custom-movies', { method: 'GET', headers: authHeaders }),
             fetch('/api/tmdb-cache', { method: 'GET', headers: authHeaders }),
-            fetch('/api/broken-links', { method: 'GET', headers: authHeaders })
+            fetch('/api/broken-links', { method: 'GET', headers: authHeaders }),
+            fetch('/api/collection-orders', { method: 'GET', headers: authHeaders })
         ]);
 
         if (!moviesRes.ok) {
@@ -311,6 +312,7 @@ export async function startBackgroundDatabaseLoad() {
         state.customMoviesData = customRes.ok ? await customRes.json() : {};
         state.tmdbCache = cacheRes.ok ? await cacheRes.json() : {};
         state.brokenLinks = brokenLinksRes.ok ? await brokenLinksRes.json() : {};
+        state.collectionOrders = collectionOrdersRes.ok ? await collectionOrdersRes.json() : {};
         state.moviesDatabase = [];
 
         // One-time migration from browser localStorage -> server tmdb_cache.json

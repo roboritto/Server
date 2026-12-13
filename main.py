@@ -36,6 +36,7 @@ from backend.streaming import (
 from backend.models import (
     BrokenLinkRequest,
     CollectionDownloadRequest,
+    CollectionOrderUpdate,
     CustomMovieCreate,
     DefaultThemeUpdate,
     LocalFileDownloadRequest,
@@ -69,8 +70,11 @@ from backend.storage import (
     write_csv,
     flag_broken_link,
     load_broken_links,
+    load_collection_orders,
     remove_movie_broken_links,
+    remove_movie_from_collection_orders,
     resolve_broken_link,
+    save_collection_order,
 )
 
 app = FastAPI(title="Cine.ma API")
@@ -251,6 +255,7 @@ def delete_movie(movie_id: str, request: Request):
     remove_from_tmdb_cache(target_id)
     remove_from_hidden_movies(target_id)
     remove_movie_broken_links(target_id)
+    remove_movie_from_collection_orders(target_id)
     return {"status": "success", "message": "Movie deleted"}
 
 
@@ -266,6 +271,29 @@ def toggle_movie_visibility(movie_id: str, request: Request):
 
     is_hidden = toggle_hidden_movie(target_id)
     return {"status": "success", "movie_id": target_id, "is_hidden": is_hidden}
+
+
+# --- Custom Collection Order Endpoints ---
+@app.get("/api/collection-orders", dependencies=[Security(verify_token)])
+def get_collection_orders():
+    """Returns all saved custom collection orders keyed by lowercase collection name."""
+    return load_collection_orders()
+
+
+@app.put("/api/collection-orders", dependencies=[Security(verify_token)])
+def update_collection_order(payload: CollectionOrderUpdate, request: Request):
+    """Saves or clears a custom watch order for a collection (uses edit_collection permission)."""
+    require_permission(request, "edit_collection")
+    col_name = (payload.collection or "").strip()
+    if not col_name:
+        raise HTTPException(status_code=400, detail="Collection name is required")
+
+    saved_ids = save_collection_order(col_name, payload.movie_ids)
+    return {
+        "status": "ok",
+        "collection": col_name.lower(),
+        "movie_ids": saved_ids,
+    }
 
 
 # --- Collection Download Endpoints ---

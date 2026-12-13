@@ -73,3 +73,8 @@ class MovieLinkEditRequest(BaseModel):
 
 class MovieLinkDeleteRequest(BaseModel):
     link: str
+
+
+class CollectionOrderUpdate(BaseModel):
+    collection: str
+    movie_ids: List[str] = []

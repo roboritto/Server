@@ -26,6 +26,8 @@ _custom_movies_lock = threading.Lock()
 _hidden_movies_lock = threading.Lock()
 _broken_links_lock = threading.Lock()
 BROKEN_LINKS_FILE = "broken_links.json"
+_collection_orders_lock = threading.Lock()
+COLLECTION_ORDERS_FILE = "collection_orders.json"
 
 def read_csv() -> List[dict]:
     if not os.path.exists(CSV_FILE):
@@ -514,3 +516,78 @@ def remove_movie_broken_links(movie_id: str):
                 _write_json_atomic(BROKEN_LINKS_FILE, data, indent=2)
             except Exception as e:
                 print(f"Warning: Could not update {BROKEN_LINKS_FILE} on delete: {e}")
+
+
+def load_collection_orders() -> dict[str, list[str]]:
+    """Loads { collection_name_lower: [movie_id, ...] } from collection_orders.json."""
+    if not os.path.exists(COLLECTION_ORDERS_FILE):
+        return {}
+    try:
+        with open(COLLECTION_ORDERS_FILE, mode="r", encoding="utf-8") as f:
+            raw = json.load(f)
+        if not isinstance(raw, dict):
+            return {}
+
+        cleaned: dict[str, list[str]] = {}
+        for col_name, ids in raw.items():
+            key = str(col_name).strip().lower()
+            if not key or not isinstance(ids, list):
+                continue
+            unique_ids: list[str] = []
+            for m_id in ids:
+                val = str(m_id).strip()
+                if val and val not in unique_ids:
+                    unique_ids.append(val)
+            if unique_ids:
+                cleaned[key] = unique_ids
+        return cleaned
+    except Exception as e:
+        print(f"Warning: Could not read {COLLECTION_ORDERS_FILE}: {e}")
+        return {}
+
+
+def save_collection_order(collection_name: str, movie_ids: list[str]) -> list[str]:
+    """Saves a custom movie_id order for a collection (clears it if movie_ids is empty)."""
+    key = str(collection_name or "").strip().lower()
+    if not key:
+        raise ValueError("Collection name is required")
+
+    unique_ids: list[str] = []
+    for m_id in movie_ids or []:
+        val = str(m_id).strip()
+        if val and val not in unique_ids:
+            unique_ids.append(val)
+
+    with _collection_orders_lock:
+        data = load_collection_orders()
+        if unique_ids:
+            data[key] = unique_ids
+        else:
+            data.pop(key, None)
+        _write_json_atomic(COLLECTION_ORDERS_FILE, data, indent=2)
+        return unique_ids
+
+
+def remove_movie_from_collection_orders(movie_id: str):
+    """Removes a deleted movie_id from any saved custom collection orders."""
+    target = str(movie_id).strip()
+    if not target or not os.path.exists(COLLECTION_ORDERS_FILE):
+        return
+
+    with _collection_orders_lock:
+        data = load_collection_orders()
+        changed = False
+        updated: dict[str, list[str]] = {}
+
+        for key, ids in data.items():
+            remaining = [m for m in ids if m != target]
+            if len(remaining) != len(ids):
+                changed = True
+            if remaining:
+                updated[key] = remaining
+
+        if changed:
+            try:
+                _write_json_atomic(COLLECTION_ORDERS_FILE, updated, indent=2)
+            except Exception as e:
+                print(f"Warning: Could not update {COLLECTION_ORDERS_FILE} on delete: {e}")
