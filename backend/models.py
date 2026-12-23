@@ -52,7 +52,7 @@ class LocalFileDownloadRequest(BaseModel):
 
 class PrecacheQueueRequest(BaseModel):
     titles: Dict[str, str] = {}
-    include_mobile_burn: bool = True
+    include_mobile_burn: bool = False
 
 
 class DefaultThemeUpdate(BaseModel):
@@ -78,3 +78,8 @@ class MovieLinkDeleteRequest(BaseModel):
 class CollectionOrderUpdate(BaseModel):
     collection: str
     movie_ids: List[str] = []
+
+
+class RemoteStreamTicketRequest(BaseModel):
+    movie_id: str
+    url: str

@@ -46,6 +46,15 @@ from backend.models import (
     MovieUpdate,
     PrecacheQueueRequest,
     TmdbCacheUpdate,
+    RemoteStreamTicketRequest
+)
+from backend.remote_hls import (
+    create_remote_stream_ticket,
+    get_or_wait_remote_hls_file,
+    get_remote_cached_mp4_path,
+    get_remote_stream_ticket,
+    start_remote_hls_session,
+    stop_remote_hls_session,
 )
 from backend.storage import (
     attach_is_new_flags,
@@ -79,6 +88,8 @@ from backend.storage import (
 
 app = FastAPI(title="Cine.ma API")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+_local_vtt_cache_fn = None
+_HAS_SUBTITLE_EXTENSION = False
 
 
 # --- Security Dependency ---
@@ -463,14 +474,25 @@ def stream_local_file(ticket: str, request: Request, cache_key: str = ""):
 def get_local_subtitle_track(
     ticket: str, track: int, request: Request, offset: float = 0.0
 ):
-    """Serves a sidecar .srt/.vtt or embedded MKV subtitle track converted to WebVTT."""
+    """Serves a sidecar .srt/.vtt or embedded MKV subtitle track as WebVTT."""
     ticket_data = get_local_stream_ticket(ticket, get_client_ip(request))
     if not ticket_data:
         raise HTTPException(status_code=403, detail="Invalid or expired stream ticket")
 
-    vtt_content = render_subtitle_track_vtt(
-        ticket_data, track_index=track, offset_seconds=max(0.0, offset)
-    )
+    if _local_vtt_cache_fn is not None:
+        vtt_content = _local_vtt_cache_fn(
+            video_path=ticket_data["path"],
+            track_index=track,
+            render_fn=lambda: render_subtitle_track_vtt(
+                ticket_data, track_index=track, offset_seconds=0.0
+            ),
+            offset_seconds=offset,
+        )
+    else:
+        vtt_content = render_subtitle_track_vtt(
+            ticket_data, track_index=track, offset_seconds=offset
+        )
+
     if vtt_content is None:
         raise HTTPException(status_code=404, detail="Subtitle track not found")
 
@@ -552,6 +574,107 @@ def stop_local_video_prepare(ticket: str, request: Request):
     return {"status": "ok"}
 
 
+# --- Direct Remote Media & Live FFmpeg HLS Fallback Endpoints ---
+@app.post("/api/remote-stream/ticket", dependencies=[Security(verify_token)])
+def request_remote_stream_ticket(payload: RemoteStreamTicketRequest, request: Request):
+    """Validates that a direct remote URL belongs to a visible movie and issues a stream ticket."""
+    target_id = str(payload.movie_id).strip()
+    target_url = str(payload.url).strip()
+    if target_id in get_hidden_ids_for_request(request):
+        raise HTTPException(status_code=404, detail="Movie not found")
+    if not target_url.lower().startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Valid HTTP(S) URL is required")
+
+    rows = read_csv()
+    movie_row = next(
+        (r for r in rows if str(r.get("movie_id", "")).strip() == target_id),
+        None,
+    )
+    if not movie_row:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    saved_links = [e.strip() for e in extract_movie_links(movie_row.get("link", ""))]
+    if target_url not in saved_links:
+        raise HTTPException(status_code=403, detail="Requested URL is not linked to this movie")
+
+    return create_remote_stream_ticket(target_id, target_url, get_client_ip(request))
+
+
+@app.get("/api/remote-stream/cached/{ticket}/{cache_key}")
+def stream_cached_remote_video(ticket: str, cache_key: str, request: Request):
+    """Streams a finalized cached MP4 for a direct remote movie with full HTTP Range seeking."""
+    cached_path = get_remote_cached_mp4_path(ticket, cache_key, get_client_ip(request))
+    if not cached_path:
+        raise HTTPException(status_code=404, detail="Cached remote video not found")
+    return FileResponse(
+        path=str(cached_path),
+        filename=f"{cache_key}.mp4",
+        media_type="video/mp4",
+        content_disposition_type="inline",
+    )
+
+
+@app.post("/api/remote-stream/hls/start")
+def start_remote_video_hls(
+    ticket: str,
+    request: Request,
+    start: float = 0.0,
+    duration_hint: float = 0.0,
+):
+    """Starts a VOD-playlist FFmpeg H.264/AAC HLS transcode with on-demand seeking."""
+    ticket_data = get_remote_stream_ticket(ticket, get_client_ip(request))
+    if not ticket_data:
+        raise HTTPException(status_code=403, detail="Invalid or expired stream ticket")
+
+    try:
+        return start_remote_hls_session(
+            ticket,
+            ticket_data,
+            start_seconds=max(0.0, start),
+            duration_hint=max(0.0, duration_hint),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/api/remote-stream/hls/{ticket}/{session_id}/{filename}")
+def serve_remote_video_hls_file(
+    ticket: str, session_id: str, filename: str, request: Request
+):
+    """Serves VOD HLS playlist (.m3u8) and on-demand .ts segments."""
+    file_path = get_or_wait_remote_hls_file(
+        session_id, filename, ticket, get_client_ip(request)
+    )
+    if not file_path:
+        raise HTTPException(status_code=404, detail="HLS segment or playlist not found")
+
+    is_playlist = filename.endswith(".m3u8")
+    media_type = "application/vnd.apple.mpegurl" if is_playlist else "video/mp2t"
+    cache_header = "no-store" if is_playlist else "private, max-age=3600"
+    return FileResponse(
+        path=str(file_path),
+        media_type=media_type,
+        headers={"Cache-Control": cache_header},
+    )
+
+
+@app.post("/api/remote-stream/hls/stop")
+def stop_remote_video_hls(
+    session_id: str,
+    ticket: str,
+    request: Request,
+    keep_caching: bool = False,
+):
+    """Stops an active live FFmpeg HLS session (or detaches it to finish background caching)."""
+    stop_remote_hls_session(
+        session_id,
+        ticket,
+        get_client_ip(request),
+        keep_caching=keep_caching,
+    )
+    return {"status": "ok"}
+
+
 # --- Admin Pre-Cache Queue Endpoints ---
 @app.get("/api/admin/precache/status", dependencies=[Security(verify_token)])
 def get_admin_precache_status(request: Request):
@@ -563,7 +686,7 @@ def get_admin_precache_status(request: Request):
 
 @app.get("/api/admin/precache/movie-status/{movie_id}", dependencies=[Security(verify_token)])
 def get_admin_movie_precache_status(
-    movie_id: str, request: Request, include_mobile_burn: bool = True
+    movie_id: str, request: Request, include_mobile_burn: bool = False
 ):
     """Checks whether a single movie's local video(s) are cached, queued, or uncached."""
     if not is_admin_request(request):
@@ -796,6 +919,33 @@ def set_server_default_theme(payload: DefaultThemeUpdate, request: Request):
         raise HTTPException(status_code=403, detail="Admin access required")
     saved = save_default_theme_config(payload.model_dump())
     return {"status": "ok", "default_theme": saved}
+
+
+# --- Optional Local Extensions ---
+try:
+    from backend.addons import register_extensions as _register_extensions
+
+    _ext_hooks = _register_extensions(
+        app,
+        verify_token=verify_token,
+        get_client_ip=get_client_ip,
+        get_hidden_ids_for_request=get_hidden_ids_for_request,
+        get_local_stream_ticket=get_local_stream_ticket,
+        get_remote_stream_ticket=get_remote_stream_ticket,
+    ) or {}
+    _local_vtt_cache_fn = _ext_hooks.get("get_or_cache_local_vtt")
+    _HAS_SUBTITLE_EXTENSION = bool(_ext_hooks.get("subtitles_enabled"))
+except ImportError:
+    pass
+
+
+@app.get("/api/extensions")
+def get_available_extensions():
+    """Reports optional local extensions present on this server instance."""
+    return {
+        "sources": Path("static/js/addons/providers.js").is_file(),
+        "subtitles": _HAS_SUBTITLE_EXTENSION,
+    }
 
 
 # --- Direct Movie URL Deep-Link & Static Web App ---

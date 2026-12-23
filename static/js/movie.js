@@ -373,6 +373,7 @@ async function handleFlagBrokenLink(movie, link) {
         if (!res.ok) throw new Error(data.detail || 'Could not flag broken link.');
 
         setMovieBrokenLinks(movie.movie_id, data.broken_links);
+        updatePlayButtonForMovie(movie);
         renderDownloadModalLinks(movie);
     } catch (error) {
         console.error('Flag broken link error:', error);
@@ -392,6 +393,7 @@ async function handleResolveBrokenLink(movie, link) {
         if (!res.ok) throw new Error(data.detail || 'Could not resolve broken link flag.');
 
         setMovieBrokenLinks(movie.movie_id, data.broken_links);
+        updatePlayButtonForMovie(movie);
         renderDownloadModalLinks(movie);
     } catch (error) {
         console.error('Resolve broken link error:', error);

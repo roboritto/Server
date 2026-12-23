@@ -40,7 +40,7 @@ _PRECACHE_HISTORY: deque[dict] = deque(maxlen=25)
 def _collect_uncached_targets_for_row(
     movie_row: dict,
     title: str = "",
-    include_mobile_burn: bool = True,
+    include_mobile_burn: bool = False,
 ) -> dict:
     """
     Inspects all local video files linked to a movie row and returns cache summary +
@@ -88,16 +88,15 @@ def _collect_uncached_targets_for_row(
             variants.append((None, "Universal MP4"))
 
         if (
-            ffmpeg_available
+            include_mobile_burn
+            and ffmpeg_available
             and default_sub
             and default_sub.get("render_mode") == "burn"
             and "stream_index" in default_sub
         ):
-            is_pgs = default_sub.get("codec") == "hdmv_pgs_subtitle"
-            if include_mobile_burn or not is_pgs:
-                variants.append(
-                    (int(default_sub["stream_index"]), f"English Burn-in ({default_sub['label']})")
-                )
+            variants.append(
+                (int(default_sub["stream_index"]), f"English Burn-in ({default_sub['label']})")
+            )
 
         if not variants:
             summary["cached_or_direct"] += 1
@@ -330,7 +329,7 @@ def _run_precache_queue_worker():
 def queue_movies_for_precache(
     movie_rows: List[dict],
     titles: Optional[dict] = None,
-    include_mobile_burn: bool = True,
+    include_mobile_burn: bool = False,
 ) -> dict:
     """Scans the given movie rows and enqueues every uncached local video file."""
     global _PRECACHE_WORKER_RUNNING
@@ -397,7 +396,7 @@ def queue_movies_for_precache(
     }
 
 
-def get_movie_precache_status(movie_row: dict, include_mobile_burn: bool = True) -> dict:
+def get_movie_precache_status(movie_row: dict, include_mobile_burn: bool = False) -> dict:
     """Returns whether a single movie's local video(s) are cached, currently queued/caching, or uncached."""
     summary = _collect_uncached_targets_for_row(
         movie_row, include_mobile_burn=include_mobile_burn

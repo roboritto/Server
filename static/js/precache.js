@@ -35,7 +35,7 @@ function buildTitlesMap() {
 }
 
 function includeMobileBurnSelected() {
-    return dom.cacheIncludeMobileBurn ? Boolean(dom.cacheIncludeMobileBurn.checked) : true;
+    return false;
 }
 
 function formatBytes(bytes) {

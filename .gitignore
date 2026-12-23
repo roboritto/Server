@@ -11,6 +11,10 @@ settings.json
 known_movies.json
 hidden_movies.json
 broken_links.json
+collection_order.json
+subtitle_cache/
+backend/addons/
+static/js/addons/
 tmdb_cache.json
 tmdb_cache.json.tmp
 .stream_cache/

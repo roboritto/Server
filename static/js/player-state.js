@@ -3,6 +3,7 @@ import { dom } from './dom.js';
 export const VIDEO_SEEK_STEP_SECONDS = 10;
 export const FULLSCREEN_CONTROLS_HIDE_MS = 2500;
 export const WATCH_PROGRESS_STORAGE_KEY = 'cinema_watch_progress_v1';
+export const SHARED_MOVIE_PROGRESS_KEY = '__movie_latest__';
 export const RESUME_MIN_SECONDS = 10;
 export const RESUME_COMPLETE_RATIO = 0.95;
 export const PROGRESS_SAVE_INTERVAL_MS = 5000;
@@ -52,10 +53,20 @@ export const PLAYER_FS_EXIT_SVG = `
 
 export const playerState = {
     streamRequestId: 0,
+    playbackMode: 'local', // 'local' | 'iframe'
+    activeProviderId: '',
+    activeProviderOrigin: '',
+    activeServerId: '',
+    activeSourceKey: '',
+    sandboxActive: false,
     useNativePlayer: false,
+    isPseudoFullscreen: false,
     movieId: '',
     filePath: '',
     ticket: '',
+    remoteHlsSessionId: '',
+    remoteHlsOffsetSec: 0,
+    remoteHlsIsVod: false,
     duration: 0,
     burnSubTrackIndex: -1,
     selectedSubtitleValue: '',
@@ -65,14 +76,33 @@ export const playerState = {
     isLoadingSource: false,
     lastProgressSaveAt: 0,
     lastSavedPosition: -1,
+    lastKnownPlaybackSec: 0,
+    hasExternalSubtitles: false,
+    extensionsReadyPromise: Promise.resolve(),
     serverSubtitles: [],
+    onlineSubtitles: [],     // Cached external subtitle entries for current movie
+    onlineSubtitleResults: [], // Live search results shown inside tracks menu
+    onlineSubtitleLang: 'en',
+    onlineSubtitleStatus: '',
+    onlineSubtitleSearching: false,
+    subtitleOffsetSeconds: 0,
+    activeVttRawText: '',
+    activeVttLabel: '',
     manualSubtitles: [] // [{ label, rawText }]
 };
 
 /**
- * Returns true ONLY on iOS / iPadOS / Android devices.
- * Resizing a desktop/laptop browser window to a small width still returns false.
+ * Returns true ONLY on iOS / iPadOS devices (where Apple's native AVPlayer is used).
  */
+export function isIosDevice() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPod|iPad/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
+        return true;
+    }
+    return false;
+}
+
 export function isMobileOsDevice() {
     const ua = navigator.userAgent || '';
     if (/Android|iPhone|iPod/i.test(ua)) return true;
@@ -84,6 +114,61 @@ export function isMobileOsDevice() {
 
 export function isHttpLink(entry) {
     return /^https?:\/\//i.test((entry || '').trim());
+}
+
+const DIRECT_VIDEO_EXT_RE = /\.(mp4|m4v|webm|mkv|mov|m3u8)$/i;
+
+export function getDirectVideoExtension(entry) {
+    const raw = String(entry || '').trim().replace(/^["']|["']$/g, '').trim();
+    if (!isHttpLink(raw)) return '';
+
+    const matchExt = (str) => {
+        if (!str) return '';
+        let cleaned = String(str).trim();
+        try {
+            cleaned = decodeURIComponent(cleaned);
+        } catch {}
+        cleaned = cleaned.replace(/[/?#]+$/, '').trim();
+        const match = cleaned.match(DIRECT_VIDEO_EXT_RE);
+        return match ? match[1].toLowerCase() : '';
+    };
+
+    try {
+        const urlObj = new URL(raw);
+        const pathExt = matchExt(urlObj.pathname);
+        if (pathExt) return pathExt;
+
+        for (const val of urlObj.searchParams.values()) {
+            const paramExt = matchExt(val);
+            if (paramExt) return paramExt;
+        }
+        return matchExt(urlObj.search.replace(/^\?/, ''));
+    } catch {
+        const noHash = raw.split('#')[0];
+        return matchExt(noHash.split('?')[0]) || matchExt(noHash);
+    }
+}
+
+export function isDirectVideoUrl(entry) {
+    return Boolean(getDirectVideoExtension(entry));
+}
+
+export function isLinkFlaggedBroken(movieId, link, brokenLinksMap) {
+    if (!movieId || !link || !brokenLinksMap) return false;
+    const entries = brokenLinksMap[String(movieId).trim()];
+    if (!entries) return false;
+
+    const target = String(link).trim().toLowerCase();
+    if (entries instanceof Set) {
+        for (const item of entries) {
+            if (String(item || '').trim().toLowerCase() === target) return true;
+        }
+        return false;
+    }
+    if (Array.isArray(entries)) {
+        return entries.some((item) => String(item || '').trim().toLowerCase() === target);
+    }
+    return false;
 }
 
 export function formatVideoTime(totalSeconds) {
@@ -107,7 +192,7 @@ export function normalizeLocalPathKey(rawPath) {
 
 export function getCurrentPlaybackSeconds() {
     if (!dom.localVideoPlayer) return 0;
-    return dom.localVideoPlayer.currentTime || 0;
+    return (playerState.remoteHlsOffsetSec || 0) + (dom.localVideoPlayer.currentTime || 0);
 }
 
 export function syncSeekBarMetrics(currentSec, totalSec) {

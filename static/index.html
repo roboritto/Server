@@ -600,11 +600,13 @@
                 <div id="video-player-header">
                     <h2 id="video-player-title" class="modal-title">Now Playing</h2>
                     <div id="video-player-sources" class="hidden"></div>
+                    <select id="video-server-select" class="video-tool-select hidden" aria-label="Video source"></select>
 
                     <!-- Shown ONLY on iOS / Android native player mode -->
                     <div id="video-mobile-tools" class="hidden">
                         <select id="video-audio-select" class="video-tool-select hidden" aria-label="Audio track"></select>
                         <select id="video-burn-sub-select" class="video-tool-select hidden" aria-label="Image subtitles"></select>
+                        <button id="video-mobile-subs-btn" type="button" title="Subtitles" aria-expanded="false">Subtitles</button>
                         <button id="load-srt-btn" type="button" title="Load a local .srt or .vtt subtitle file">+ .srt</button>
                     </div>
                 </div>
@@ -617,8 +619,17 @@
 
                 <div id="video-player-stage">
                     <div id="video-viewport">
-                        <video id="local-video-player" playsinline preload="metadata"></video>
+                        <video id="local-video-player" playsinline webkit-playsinline preload="metadata"></video>
                         <canvas id="video-pgs-canvas" class="hidden" aria-hidden="true"></canvas>
+                        <iframe
+                            id="online-video-iframe"
+                            class="hidden"
+                            title="Online Video Player"
+                            frameborder="0"
+                            allowfullscreen
+                            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                            referrerpolicy="origin"
+                        ></iframe>
                     </div>
 
                     <!-- Preparation Progress Overlay (Shown while FFmpeg prepares cached faststart MP4) -->
@@ -705,11 +716,6 @@
                     <button type="button" id="clear-stream-cache-btn">Clear Cache</button>
                 </div>
                 
-                <label class="cache-queue-option">
-                    <input type="checkbox" id="cache-include-mobile-burn" checked>
-                    <span>Also pre-cache English burn-in subtitles (for iOS/Android PGS)</span>
-                </label>
-
                 <div class="cache-queue-actions">
                     <button type="button" id="queue-all-uncached-btn">Queue All Uncached</button>
                     <button type="button" id="cancel-precache-queue-btn" class="hidden">Stop Queue</button>
@@ -836,6 +842,7 @@
 
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
     <script type="module" src="/js/main.js"></script>
 </body>
 </html>

@@ -62,6 +62,8 @@ import {
     syncVideoControlIcons,
     handleVideoPlayerKeydown,
     showFullscreenControls,
+    handleStageTouchStart,
+    exitPseudoFullscreenIfActive,
     handleFullscreenChange,
     setControlsHoverState
 } from './player.js';
@@ -225,7 +227,8 @@ dom.videoPlayerModal?.addEventListener('click', (event) => {
     if (
         isTracksMenuOpen() &&
         !dom.videoTracksMenu?.contains(event.target) &&
-        !dom.videoTracksBtn?.contains(event.target)
+        !dom.videoTracksBtn?.contains(event.target) &&
+        !dom.videoMobileSubsBtn?.contains(event.target)
     ) {
         closeVideoTracksMenu();
     }
@@ -249,11 +252,12 @@ dom.videoPlayPauseBtn?.addEventListener('click', toggleVideoPlayPause);
 dom.videoSeekSlider?.addEventListener('input', handleVideoSeekInput);
 dom.videoSeekSlider?.addEventListener('change', handleVideoSeekCommit);
 dom.videoTracksBtn?.addEventListener('click', toggleVideoTracksMenu);
+dom.videoMobileSubsBtn?.addEventListener('click', toggleVideoTracksMenu);
 dom.videoColorBtn?.addEventListener('click', toggleVideoColorMode);
 dom.videoMuteBtn?.addEventListener('click', toggleVideoMute);
 dom.videoFullscreenBtn?.addEventListener('click', toggleVideoFullscreen);
 dom.videoPlayerStage?.addEventListener('mousemove', showFullscreenControls);
-dom.videoPlayerStage?.addEventListener('touchstart', showFullscreenControls, { passive: true });
+dom.videoPlayerStage?.addEventListener('touchstart', handleStageTouchStart, { passive: true });
 dom.videoCustomControls?.addEventListener('mouseenter', () => setControlsHoverState(true));
 dom.videoCustomControls?.addEventListener('mouseleave', () => setControlsHoverState(false));
 dom.videoTracksMenu?.addEventListener('mouseenter', () => setControlsHoverState(true));
@@ -266,6 +270,9 @@ document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
         if (isTracksMenuOpen()) {
             closeVideoTracksMenu();
+            return;
+        }
+        if (exitPseudoFullscreenIfActive()) {
             return;
         }
         closeVideoPlayerModal();
