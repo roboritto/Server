@@ -1,0 +1,303 @@
+/* --- Unified Subtitles & Audio Popup Menu --- */
+#video-tracks-menu {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 58px;
+    z-index: 12;
+    width: 280px;
+    max-width: calc(100% - 1.5rem);
+    max-height: calc(100% - 72px);
+    overflow-y: auto;
+    padding: 0.5rem 0;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background-color: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+#video-player-stage:fullscreen #video-tracks-menu,
+#video-player-stage:-webkit-full-screen #video-tracks-menu {
+    right: 1.25rem;
+    bottom: 66px;
+    max-height: 62vh;
+}
+
+.video-tracks-section + .video-tracks-section {
+    margin-top: 0.35rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.video-tracks-heading {
+    padding: 0.3rem 0.95rem 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.video-tracks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    padding: 0 0.35rem;
+}
+
+.video-track-item {
+    position: relative;
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: none;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.video-track-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--text-white);
+}
+
+.video-track-item.active {
+    background-color: rgba(59, 130, 246, 0.18);
+    color: var(--text-white);
+    font-weight: 600;
+    padding-left: 0.9rem;
+}
+
+.video-track-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0.25rem;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 999px;
+    background-color: var(--accent-blue);
+}
+
+.video-track-upload-btn {
+    margin-top: 0.25rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 0 0 0.4rem 0.4rem;
+    color: var(--accent-sky);
+    font-weight: 600;
+}
+
+.video-track-upload-btn:hover {
+    color: var(--text-white);
+}
+
+/* --- External Subtitle Search & Sync Nudge --- */
+.video-sub-sync-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin: 0.35rem 0.2rem 0.15rem;
+    padding: 0.3rem;
+    border-radius: 0.4rem;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.video-sub-sync-btn,
+.video-sub-sync-val {
+    border: none;
+    border-radius: 0.32rem;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 0.22rem 0.42rem;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.video-sub-sync-btn:hover,
+.video-sub-sync-val:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: var(--text-white);
+}
+
+.video-sub-sync-val {
+    color: var(--accent-sky);
+}
+
+.video-online-subs-wrap {
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.25rem 0.2rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.video-online-subs-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.video-online-lang-select {
+    padding: 0.34rem 0.4rem;
+    border-radius: 0.38rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+}
+
+.video-online-search-btn {
+    flex: 1;
+    padding: 0.36rem 0.55rem;
+    border-radius: 0.38rem;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background-color: rgba(56, 189, 248, 0.14);
+    color: var(--accent-sky);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.video-online-search-btn:hover:not(:disabled) {
+    background-color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--text-white);
+}
+
+.video-online-search-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.video-online-subs-status {
+    padding: 0 0.2rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+.video-online-subs-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    max-height: 155px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+.video-online-sub-result {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.38rem 0.45rem;
+    border: none;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-size: 0.76rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.video-online-sub-result:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.video-online-sub-result.active {
+    background: rgba(59, 130, 246, 0.24);
+    color: var(--text-white);
+}
+
+.video-online-sub-result.is-loading {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.video-sub-provider-badge {
+    padding: 0.08rem 0.3rem;
+    border-radius: 0.25rem;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+.video-sub-provider-badge.is-ext-a {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+.video-sub-provider-badge.is-ext-b {
+    background-color: rgba(59, 130, 246, 0.22);
+    color: #93c5fd;
+}
+
+.video-online-sub-release {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.video-sub-cached-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--accent-green-light);
+    flex-shrink: 0;
+}
+
+#video-tracks-btn.active {
+    color: var(--accent-sky);
+}
+
+#video-mobile-subs-btn {
+    padding: 0.32rem 0.7rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+#video-mobile-subs-btn:hover,
+#video-mobile-subs-btn.active {
+    border-color: var(--accent-blue);
+    color: var(--accent-sky);
+}
+
+/* --- WebVTT Subtitle Cue Styling (Desktop & Mobile) --- */
+#local-video-player::cue {
+    background-color: rgba(0, 0, 0, 0.72);
+    color: #ffffff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.35;
+}

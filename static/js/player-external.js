@@ -27,6 +27,7 @@ let sandboxFallbackBtn = null;
 let onStopLocal = () => {};
 let onClearActiveDirect = () => {};
 let onCloseModal = () => {};
+let onVideoEnded = () => {};
 
 export function initExternalCallbacks(callbacks = {}) {
     if (typeof callbacks.onStopLocal === 'function') {
@@ -37,6 +38,9 @@ export function initExternalCallbacks(callbacks = {}) {
     }
     if (typeof callbacks.onCloseModal === 'function') {
         onCloseModal = callbacks.onCloseModal;
+    }
+    if (typeof callbacks.onVideoEnded === 'function') {
+        onVideoEnded = callbacks.onVideoEnded;
     }
 }
 
@@ -144,17 +148,44 @@ export function resetOnlineFailoverState() {
     dom.videoPlayerSources
         ?.querySelectorAll('.video-source-pill.is-failed')
         .forEach((btn) => btn.classList.remove('is-failed'));
+
+    const providerSelect = dom.videoPlayerSources?.querySelector('.video-provider-select');
+    if (providerSelect) {
+        providerSelect.classList.remove('is-failed');
+        providerSelect.querySelectorAll('option[data-provider-id]').forEach((opt) => {
+            if (opt.dataset.baseLabel) {
+                opt.textContent = opt.dataset.baseLabel;
+            }
+        });
+    }
 }
 
 function syncActiveOnlinePill(providerId) {
     if (!dom.videoPlayerSources) return;
+
     dom.videoPlayerSources.querySelectorAll('.video-source-pill').forEach((btn) => {
-        const isMatch = btn.dataset.providerId === providerId;
-        btn.classList.toggle('active', isMatch);
-        if (btn.dataset.providerId) {
-            btn.classList.toggle('is-failed', failedProviderIds.has(btn.dataset.providerId));
-        }
+        btn.classList.remove('active');
     });
+
+    const providerSelect = dom.videoPlayerSources.querySelector('.video-provider-select');
+    if (!providerSelect) return;
+
+    const options = Array.from(providerSelect.querySelectorAll('option[data-provider-id]'));
+    options.forEach((opt) => {
+        const pid = opt.dataset.providerId || '';
+        const baseLabel = opt.dataset.baseLabel || opt.textContent;
+        opt.textContent = failedProviderIds.has(pid) ? `${baseLabel} (Failed)` : baseLabel;
+    });
+
+    if (providerId) {
+        providerSelect.value = providerId;
+        providerSelect.classList.add('active');
+    }
+
+    const allFailed =
+        options.length > 0 &&
+        options.every((opt) => failedProviderIds.has(opt.dataset.providerId || ''));
+    providerSelect.classList.toggle('is-failed', allFailed);
 }
 
 export function failoverToFirstOnlineProvider(movie, handoffSec = 0, reason = '') {
@@ -355,6 +386,7 @@ function handleOnlinePlayerMessage(event) {
             { force: true }
         );
         refreshCurrentPlayButton();
+        onVideoEnded();
         return;
     }
 
@@ -430,6 +462,16 @@ export function stopOnlineIframePlayback() {
     syncSandboxFallbackButton(false);
 
     dom.videoPlayerModal?.classList.remove('is-iframe-mode');
+
+    const providerSelect = dom.videoPlayerSources?.querySelector('.video-provider-select');
+    if (providerSelect) {
+        providerSelect.classList.remove('active');
+        const placeholderOpt = providerSelect.querySelector('option[value=""]');
+        if (placeholderOpt) {
+            providerSelect.value = '';
+        }
+    }
+
     if (dom.videoServerSelect) {
         dom.videoServerSelect.classList.add('hidden');
         dom.videoServerSelect.innerHTML = '';
@@ -546,6 +588,11 @@ export async function loadOnlineProviderSource(
             if (requestId !== playerState.streamRequestId) return;
             clearOnlineLoadTimeout();
             setPrepareOverlay(false);
+            provider.onIframeLoad?.(dom.onlineVideoIframe, {
+                movie,
+                resumeSeconds,
+                origin: playerState.activeProviderOrigin
+            });
         };
 
         dom.onlineVideoIframe.onerror = () => {

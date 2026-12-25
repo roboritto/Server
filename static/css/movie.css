@@ -428,6 +428,32 @@
     flex-shrink: 0;
 }
 
+.collection-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--accent-blue);
+    background-color: var(--accent-blue);
+    color: var(--text-white);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s, transform 0.15s;
+}
+
+.collection-play-btn:hover {
+    opacity: 0.92;
+}
+
+.collection-play-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
 .collection-list {
     display: flex;
     gap: 1.25rem;

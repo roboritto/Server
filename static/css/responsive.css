@@ -123,6 +123,26 @@
         height: 20px;
     }
 
+    .collection-play-btn,
+    .collection-download-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        gap: 0;
+        justify-content: center;
+    }
+
+    .collection-play-btn span,
+    .collection-download-btn span {
+        display: none;
+    }
+
+    .collection-play-btn svg,
+    .collection-download-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
     .custom-movie-row {
         grid-template-columns: 1fr;
     }
@@ -139,6 +159,34 @@
     .video-tool-select {
         flex: 1;
         max-width: none;
+    }
+
+    #video-queue-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.5rem 0.6rem;
+    }
+
+    #video-queue-label {
+        max-width: 100%;
+    }
+
+    .video-queue-controls {
+        width: 100%;
+        min-width: 0;
+        justify-content: space-between;
+    }
+
+    #video-queue-select {
+        flex: 1 1 0%;
+        min-width: 0;
+        width: 0;
+        max-width: none;
+    }
+
+    .video-queue-nav-btn {
+        flex-shrink: 0;
+        padding: 0.3rem 0.55rem;
     }
 
     #video-custom-controls {

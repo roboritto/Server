@@ -10,7 +10,12 @@ import {
 } from './utils.js';
 import { pushCurrentStateToHistory, navigateToPage, closeModal } from './navigation.js';
 import { openPersonPage } from './person.js';
-import { updatePlayButtonForMovie } from './player.js';
+import { playerState } from './player-state.js';
+import {
+    updatePlayButtonForMovie,
+    hasPlayableSourceForMovie,
+    openVideoPlayerForCollection
+} from './player.js';
 import { refreshMoviePrecacheButton } from './precache.js';
 
 function renderRatingHearts(ratingValue) {
@@ -188,11 +193,35 @@ export function renderMovieCollections(movie) {
         });
         actionsEl.appendChild(sortControlEl);
 
+        const playAllBtn = document.createElement('button');
+        playAllBtn.type = 'button';
+        playAllBtn.className = 'collection-play-btn hidden';
+        playAllBtn.setAttribute('aria-label', `Play all movies in ${colName}`);
+        playAllBtn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <span class="collection-play-btn-text">Play All</span>
+        `;
+        playAllBtn.addEventListener('click', () => {
+            openVideoPlayerForCollection(colName, currentSortedMovies);
+        });
+        actionsEl.appendChild(playAllBtn);
+
+        const syncPlayAllVisibility = () => {
+            const hasPlayable = matchingMovies.some((m) => hasPlayableSourceForMovie(m));
+            playAllBtn.classList.toggle('hidden', !hasPlayable);
+        };
+        syncPlayAllVisibility();
+        playerState.extensionsReadyPromise?.then(syncPlayAllVisibility);
+
         const hasAnyLink = matchingMovies.some((m) => (m.link || '').trim().length > 0);
         if (hasAnyLink && state.permissions.download_collection) {
             const downloadAllBtn = document.createElement('button');
             downloadAllBtn.type = 'button';
             downloadAllBtn.className = 'collection-download-btn';
+            downloadAllBtn.title = `Download all movies in ${colName}`;
+            downloadAllBtn.setAttribute('aria-label', `Download all movies in ${colName}`);
             downloadAllBtn.innerHTML = `
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

@@ -396,3 +396,6 @@ initTheme();
 initHomeCatalogFilters();
 updateRatedFilterHeartsUI(0.0);
 initAuth();
+if (dom.authScreen && !dom.authScreen.classList.contains('hidden')) {
+    dom.tokenInput?.focus();
+}

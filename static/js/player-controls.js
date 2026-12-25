@@ -41,10 +41,14 @@ let fullscreenControlsTimer = null;
 let isHoveringVideoControls = false;
 let controlsRevealedByTouchAt = 0;
 let onSeekRemoteHls = async () => {};
+let onVideoEnded = () => {};
 
 export function initControlCallbacks(callbacks = {}) {
     if (typeof callbacks.onSeekRemoteHls === 'function') {
         onSeekRemoteHls = callbacks.onSeekRemoteHls;
+    }
+    if (typeof callbacks.onVideoEnded === 'function') {
+        onVideoEnded = callbacks.onVideoEnded;
     }
 }
 
@@ -300,6 +304,7 @@ export function handleVideoEnded() {
         { force: true }
     );
     refreshCurrentPlayButton();
+    onVideoEnded();
 }
 
 export function handleStartOverClick(event) {
