@@ -7,9 +7,6 @@ import {
     formatVideoTime
 } from './player-state.js';
 import {
-    updatePlayButtonForMovie as updateLocalPlayButtonForMovie
-} from './player-progress.js';
-import {
     initTrackCallbacks,
     isTracksMenuOpen,
     closeVideoTracksMenu,
@@ -78,14 +75,14 @@ import {
 import {
     initExternalCallbacks,
     initPlayerExtensions,
-    getAvailableOnlineProviders,
+    getAvailableExternalProviders,
     getProviderShortLabel,
-    resetOnlineProviderFailure,
-    resetOnlineFailoverState,
-    setActiveOnlineMovie,
-    failoverToFirstOnlineProvider,
-    stopOnlineIframePlayback,
-    loadOnlineProviderSource
+    resetExternalProviderFailure,
+    resetExternalFailoverState,
+    setActiveExternalMovie,
+    failoverToFirstExternalProvider,
+    stopExternalIframePlayback,
+    loadExternalProviderSource
 } from './player-external.js';
 
 export {
@@ -160,16 +157,16 @@ initControlCallbacks({
 });
 
 initLocalCallbacks({
-    onStopExternal: stopOnlineIframePlayback,
+    onStopExternal: stopExternalIframePlayback,
     onClearActiveDirect: clearActiveDirectUrl,
     onStopRemoteHls: stopRemoteHlsPlayback,
     onCloseModal: closeVideoPlayerModal
 });
 
 initDirectCallbacks({
-    onStopExternal: stopOnlineIframePlayback,
+    onStopExternal: stopExternalIframePlayback,
     onStopLocal: stopLocalVideoPlayback,
-    onFailoverToExternal: failoverToFirstOnlineProvider
+    onFailoverToExternal: failoverToFirstExternalProvider
 });
 
 initExternalCallbacks({
@@ -186,7 +183,7 @@ export function hasPlayableSourceForMovie(movie) {
     if (!movie) return false;
     const { localPaths, directUrls } = getPlayableLinksForMovie(movie);
     if (localPaths.length > 0 || directUrls.length > 0) return true;
-    return getAvailableOnlineProviders(movie).length > 0;
+    return getAvailableExternalProviders(movie).length > 0;
 }
 
 function clearUpNextCountdown() {
@@ -416,19 +413,21 @@ function playQueueIndex(index, { skipSavePrevious = false } = {}) {
 
 // --- Play Button & Modal Lifecycle ---
 export function updatePlayButtonForMovie(movie) {
-    updateLocalPlayButtonForMovie(movie);
     if (!dom.openPlayModalBtn || !movie) return;
 
     const { localPaths, directUrls } = getPlayableLinksForMovie(movie);
-    const onlineProviders = getAvailableOnlineProviders(movie);
+    const externalProviders = getAvailableExternalProviders(movie);
 
     if (localPaths.length > 0) {
         const resumeSec = getBestResumeSeconds(movie.movie_id, localPaths[0], 0);
         const labelSpan = dom.openPlayModalBtn.querySelector('span');
-        if (labelSpan && resumeSec >= RESUME_MIN_SECONDS) {
-            labelSpan.textContent = 'Resume';
-            dom.openPlayModalBtn.title = `Resume local video (${formatVideoTime(resumeSec)})`;
+        if (labelSpan) {
+            labelSpan.textContent = resumeSec >= RESUME_MIN_SECONDS ? 'Resume' : 'Play';
         }
+        dom.openPlayModalBtn.title =
+            resumeSec >= RESUME_MIN_SECONDS
+                ? `Resume local video (${formatVideoTime(resumeSec)})`
+                : 'Play local video';
         dom.openPlayModalBtn.classList.remove('hidden');
         return;
     }
@@ -442,16 +441,16 @@ export function updatePlayButtonForMovie(movie) {
         dom.openPlayModalBtn.title =
             resumeSec >= RESUME_MIN_SECONDS
                 ? `Resume direct stream (${formatVideoTime(resumeSec)})`
-                : 'Play direct ad-free video';
+                : 'Play direct stream';
         dom.openPlayModalBtn.classList.remove('hidden');
         return;
     }
 
-    if (onlineProviders.length > 0) {
-        const primary = onlineProviders[0];
+    if (externalProviders.length > 0) {
+        const primary = externalProviders[0];
         const resumeSec = getBestResumeSeconds(
             movie.movie_id,
-            `online:${primary.id}`,
+            `external:${primary.id}`,
             0
         );
         const labelSpan = dom.openPlayModalBtn.querySelector('span');
@@ -460,8 +459,8 @@ export function updatePlayButtonForMovie(movie) {
         }
         dom.openPlayModalBtn.title =
             resumeSec >= RESUME_MIN_SECONDS
-                ? `Resume online (${formatVideoTime(resumeSec)})`
-                : `Stream online via ${getProviderShortLabel(primary)}`;
+                ? `Resume external (${formatVideoTime(resumeSec)})`
+                : `Stream via ${getProviderShortLabel(primary)}`;
         dom.openPlayModalBtn.classList.remove('hidden');
     } else {
         dom.openPlayModalBtn.classList.add('hidden');
@@ -472,9 +471,9 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
     if (!movie || !dom.videoPlayerModal) return false;
 
     const { localPaths, directUrls } = getPlayableLinksForMovie(movie);
-    const onlineProviders = getAvailableOnlineProviders(movie);
+    const externalProviders = getAvailableExternalProviders(movie);
 
-    if (localPaths.length === 0 && directUrls.length === 0 && onlineProviders.length === 0) {
+    if (localPaths.length === 0 && directUrls.length === 0 && externalProviders.length === 0) {
         return false;
     }
 
@@ -494,8 +493,8 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
         resetVideoColorMode();
     }
     applyPlayerModeForDevice();
-    resetOnlineFailoverState();
-    setActiveOnlineMovie(movie);
+    resetExternalFailoverState();
+    setActiveExternalMovie(movie);
     setActiveDirectContext(movie, directUrls);
     hideServerSelect();
 
@@ -517,8 +516,8 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
                       label: directUrls.length > 1 ? `Direct (${directUrls.length})` : 'Direct',
                       title:
                           directUrls.length > 1
-                              ? `${directUrls.length} direct ad-free streams (switch via dropdown)`
-                              : 'Direct ad-free stream',
+                              ? `${directUrls.length} direct streams (switch via dropdown)`
+                              : 'Direct stream',
                       urls: directUrls
                   }
               ]
@@ -526,7 +525,7 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
     ];
 
     const hasPrimarySources = primarySources.length > 0;
-    const showSourcesBar = primarySources.length > 1 || onlineProviders.length > 0;
+    const showSourcesBar = primarySources.length > 1 || externalProviders.length > 0;
 
     if (dom.videoPlayerSources) {
         dom.videoPlayerSources.innerHTML = '';
@@ -578,26 +577,26 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
                 dom.videoPlayerSources.appendChild(pillBtn);
             });
 
-            // 2. Single grouped dropdown for all online providers
-            if (onlineProviders.length > 0) {
+            // 2. Single grouped dropdown for all external providers
+            if (externalProviders.length > 0) {
                 const providerSelect = document.createElement('select');
                 providerSelect.className = `video-tool-select video-provider-select${!hasPrimarySources ? ' active' : ''}`;
-                providerSelect.setAttribute('aria-label', 'Streaming provider');
-                providerSelect.title = `${onlineProviders.length} online provider(s)`;
+                providerSelect.setAttribute('aria-label', 'External provider');
+                providerSelect.title = `${externalProviders.length} external provider(s)`;
 
                 if (hasPrimarySources) {
                     const placeholderOpt = document.createElement('option');
                     placeholderOpt.value = '';
-                    placeholderOpt.textContent = `Online (${onlineProviders.length})`;
+                    placeholderOpt.textContent = `External (${externalProviders.length})`;
                     placeholderOpt.disabled = true;
                     placeholderOpt.hidden = true;
                     placeholderOpt.selected = true;
                     providerSelect.appendChild(placeholderOpt);
                 }
 
-                const adFreeProviders = onlineProviders.filter((p) => !p.hasAds);
-                const adProviders = onlineProviders.filter((p) => p.hasAds);
-                const useOptGroups = adFreeProviders.length > 0 && adProviders.length > 0;
+                const standardProviders = externalProviders.filter((p) => !p.hasAds);
+                const alternateProviders = externalProviders.filter((p) => p.hasAds);
+                const useOptGroups = standardProviders.length > 0 && alternateProviders.length > 0;
 
                 const appendProviderOptions = (parentEl, list, showAdSuffix = false) => {
                     list.forEach((provider) => {
@@ -614,28 +613,28 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
                 };
 
                 if (useOptGroups) {
-                    const adFreeGroup = document.createElement('optgroup');
-                    adFreeGroup.label = 'Ad-Free';
-                    appendProviderOptions(adFreeGroup, adFreeProviders, false);
-                    providerSelect.appendChild(adFreeGroup);
+                    const primaryGroup = document.createElement('optgroup');
+                    primaryGroup.label = 'Ad-Free';
+                    appendProviderOptions(primaryGroup, standardProviders, false);
+                    providerSelect.appendChild(primaryGroup);
 
-                    const adGroup = document.createElement('optgroup');
-                    adGroup.label = 'With Ads';
-                    appendProviderOptions(adGroup, adProviders, false);
-                    providerSelect.appendChild(adGroup);
+                    const secondaryGroup = document.createElement('optgroup');
+                    secondaryGroup.label = 'With Ads';
+                    appendProviderOptions(secondaryGroup, alternateProviders, false);
+                    providerSelect.appendChild(secondaryGroup);
                 } else {
-                    appendProviderOptions(providerSelect, onlineProviders, true);
+                    appendProviderOptions(providerSelect, externalProviders, true);
                 }
 
                 if (!hasPrimarySources) {
-                    providerSelect.value = onlineProviders[0].id;
+                    providerSelect.value = externalProviders[0].id;
                 }
 
                 providerSelect.addEventListener('change', () => {
                     clearUpNextCountdown();
                     const chosenId = providerSelect.value;
                     if (!chosenId) return;
-                    const chosenProvider = onlineProviders.find((p) => p.id === chosenId);
+                    const chosenProvider = externalProviders.find((p) => p.id === chosenId);
                     if (!chosenProvider) return;
 
                     dom.videoPlayerSources
@@ -645,8 +644,8 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
                     providerSelect.classList.remove('is-failed');
 
                     const handoffSec = getActivePlaybackSecondsForHandoff();
-                    resetOnlineProviderFailure(chosenProvider.id);
-                    loadOnlineProviderSource(movie, chosenProvider, '', {
+                    resetExternalProviderFailure(chosenProvider.id);
+                    loadExternalProviderSource(movie, chosenProvider, '', {
                         resumeSecondsOverride: handoffSec
                     });
                 });
@@ -678,14 +677,15 @@ function mountMovieInPlayer(movie, { isQueueSwitch = false } = {}) {
                 dom.localVideoPlayer.webkitExitFullscreen?.();
             } catch {}
         }
-        loadOnlineProviderSource(movie, onlineProviders[0]);
+        loadExternalProviderSource(movie, externalProviders[0]);
     }
 
     return true;
 }
 
-export function openVideoPlayerForCurrentMovie() {
+export async function openVideoPlayerForCurrentMovie() {
     if (!state.currentMovieId || !dom.videoPlayerModal) return;
+    await playerState.extensionsReadyPromise;
     const movie = state.moviesDatabase.find((m) => String(m.movie_id) === String(state.currentMovieId));
     if (!movie) return;
 
@@ -693,8 +693,9 @@ export function openVideoPlayerForCurrentMovie() {
     mountMovieInPlayer(movie, { isQueueSwitch: false });
 }
 
-export function openVideoPlayerForCollection(collectionName, orderedMovies) {
+export async function openVideoPlayerForCollection(collectionName, orderedMovies) {
     if (!dom.videoPlayerModal || !Array.isArray(orderedMovies)) return;
+    await playerState.extensionsReadyPromise;
 
     const playableMovies = orderedMovies.filter((m) => hasPlayableSourceForMovie(m));
     if (playableMovies.length === 0) {
@@ -721,11 +722,11 @@ export function closeVideoPlayerModal() {
         (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
     }
     setPseudoFullscreen(false);
-    resetOnlineFailoverState();
+    resetExternalFailoverState();
     resetDirectState();
     hideServerSelect();
-    setActiveOnlineMovie(null);
-    stopOnlineIframePlayback();
+    setActiveExternalMovie(null);
+    stopExternalIframePlayback();
     stopLocalVideoPlayback();
 
     playerState.movieId = '';
@@ -741,10 +742,10 @@ export function closeVideoPlayerModal() {
     playerState.lastSavedPosition = -1;
     playerState.lastKnownPlaybackSec = 0;
     playerState.serverSubtitles = [];
-    playerState.onlineSubtitles = [];
-    playerState.onlineSubtitleResults = [];
-    playerState.onlineSubtitleStatus = '';
-    playerState.onlineSubtitleSearching = false;
+    playerState.externalSubtitles = [];
+    playerState.externalSubtitleResults = [];
+    playerState.externalSubtitleStatus = '';
+    playerState.externalSubtitleSearching = false;
     playerState.subtitleOffsetSeconds = 0;
     playerState.manualSubtitles = [];
     resetVideoColorMode();

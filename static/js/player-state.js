@@ -80,11 +80,11 @@ export const playerState = {
     hasExternalSubtitles: false,
     extensionsReadyPromise: Promise.resolve(),
     serverSubtitles: [],
-    onlineSubtitles: [],     // Cached external subtitle entries for current movie
-    onlineSubtitleResults: [], // Live search results shown inside tracks menu
-    onlineSubtitleLang: 'en',
-    onlineSubtitleStatus: '',
-    onlineSubtitleSearching: false,
+    externalSubtitles: [], // Cached external subtitle entries for current movie
+    externalSubtitleResults: [], // Live search results shown inside tracks menu
+    externalSubtitleLang: 'en',
+    externalSubtitleStatus: '',
+    externalSubtitleSearching: false,
     subtitleOffsetSeconds: 0,
     activeVttRawText: '',
     activeVttLabel: '',

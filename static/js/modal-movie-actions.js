@@ -5,7 +5,7 @@ import {
     getKualaLumpurTimestamp,
     parseLinkArray
 } from './utils.js';
-import { rebuildPeopleIndex } from './api.js';
+import { getAuthHeaders, rebuildPeopleIndex } from './api.js';
 import { openModal, closeModal, goBackPage } from './navigation.js';
 import { renderHomeAllMovies, renderHomeRandomMovies } from './home.js';
 import { renderRatedMoviesPage } from './rated.js';
@@ -66,10 +66,7 @@ export async function saveMovieRatingAndReview(event) {
         if (!state.isDemoMode) {
             const response = await fetch(`/api/movies/${state.currentMovieId}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-api-token': state.serverApiToken
-                },
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({
                     rating: floatRating,
                     last_watch: klTimestamp,
@@ -156,10 +153,7 @@ export async function handleAddMovieLink(event) {
         if (!state.isDemoMode) {
             const response = await fetch(`/api/movies/${state.currentMovieId}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-api-token': state.serverApiToken
-                },
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({
                     link: updatedLinkString
                 })
@@ -219,7 +213,7 @@ export async function handleDeleteCurrentMovie() {
         if (!state.isDemoMode) {
             const response = await fetch(`/api/movies/${idToDelete}`, {
                 method: 'DELETE',
-                headers: { 'x-api-token': state.serverApiToken }
+                headers: getAuthHeaders(),
             });
 
             if (!response.ok) {

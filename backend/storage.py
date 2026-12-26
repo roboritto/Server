@@ -22,6 +22,7 @@ from backend.config import (
 )
 
 _tmdb_cache_lock = threading.Lock()
+_csv_lock = threading.Lock()
 _custom_movies_lock = threading.Lock()
 _hidden_movies_lock = threading.Lock()
 _broken_links_lock = threading.Lock()
@@ -30,17 +31,21 @@ _collection_orders_lock = threading.Lock()
 COLLECTION_ORDERS_FILE = "collection_orders.json"
 
 def read_csv() -> List[dict]:
-    if not os.path.exists(CSV_FILE):
-        return []
-    with open(CSV_FILE, mode="r", encoding="utf-8") as file:
-        return list(csv.DictReader(file))
+    with _csv_lock:
+        if not os.path.exists(CSV_FILE):
+            return []
+        with open(CSV_FILE, mode="r", encoding="utf-8") as file:
+            return list(csv.DictReader(file))
 
 
 def write_csv(data: List[dict]):
-    with open(CSV_FILE, mode="w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=CSV_FIELDNAMES, quoting=csv.QUOTE_ALL)
-        writer.writeheader()
-        writer.writerows(data)
+    tmp_path = f"{CSV_FILE}.tmp"
+    with _csv_lock:
+        with open(tmp_path, mode="w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=CSV_FIELDNAMES, quoting=csv.QUOTE_ALL)
+            writer.writeheader()
+            writer.writerows(data)
+        os.replace(tmp_path, CSV_FILE)
 
 
 def load_custom_movies() -> dict:

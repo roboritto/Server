@@ -68,21 +68,6 @@
     cursor: not-allowed;
 }
 
-.cache-queue-option {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    cursor: pointer;
-    user-select: none;
-}
-
-.cache-queue-option input {
-    accent-color: var(--accent-blue);
-    cursor: pointer;
-}
-
 .cache-queue-actions {
     display: flex;
     align-items: center;

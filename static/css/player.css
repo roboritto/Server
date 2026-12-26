@@ -61,19 +61,6 @@
     text-decoration: line-through;
 }
 
-.video-source-ad-badge {
-    padding: 0.06rem 0.32rem;
-    border-radius: 9999px;
-    background-color: rgba(245, 158, 11, 0.2);
-    border: 1px solid rgba(251, 191, 36, 0.55);
-    color: #fde68a;
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    line-height: 1.2;
-}
-
 /* --- Mobile OS (iOS / Android) Header Tools --- */
 #video-mobile-tools {
     display: flex;

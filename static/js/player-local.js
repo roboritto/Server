@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
 import { sleep } from './utils.js';
+import { getAuthHeaders } from './api.js';
 import {
     RESUME_MIN_SECONDS,
     RESUME_COMPLETE_RATIO,
@@ -14,7 +15,7 @@ import {
     renderVideoTracksMenu,
     renderMobileHeaderTrackSelectors,
     applySelectedSubtitleTrack,
-    fetchCachedOnlineSubtitles,
+    fetchCachedExternalSubtitles,
     tryAutoResolveBurnSubtitle
 } from './player-tracks.js';
 import {
@@ -303,10 +304,10 @@ export async function loadLocalVideoSource(
     playerState.lastProgressSaveAt = 0;
     playerState.lastSavedPosition = -1;
     playerState.serverSubtitles = [];
-    playerState.onlineSubtitles = [];
-    playerState.onlineSubtitleResults = [];
-    playerState.onlineSubtitleStatus = '';
-    playerState.onlineSubtitleSearching = false;
+    playerState.externalSubtitles = [];
+    playerState.externalSubtitleResults = [];
+    playerState.externalSubtitleStatus = '';
+    playerState.externalSubtitleSearching = false;
     playerState.subtitleOffsetSeconds = 0;
     renderVideoTracksMenu();
     renderMobileHeaderTrackSelectors();
@@ -314,19 +315,16 @@ export async function loadLocalVideoSource(
     setPrepareOverlay(true, 'Checking video format...', 0);
 
     try {
-        const [response, cachedOnlineSubs] = await Promise.all([
+        const [response, cachedExternalSubs] = await Promise.all([
             fetch('/api/local-files/stream-ticket', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-api-token': state.serverApiToken
-                },
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({
                     movie_id: String(movieId),
                     path: filePath
                 })
             }),
-            fetchCachedOnlineSubtitles(movieId)
+            fetchCachedExternalSubtitles(movieId)
         ]);
 
         const data = await response.json().catch(() => ({}));
@@ -339,7 +337,7 @@ export async function loadLocalVideoSource(
         playerState.ticket = data.ticket;
         playerState.duration = Number(data.duration) || 0;
         playerState.serverSubtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
-        playerState.onlineSubtitles = cachedOnlineSubs;
+        playerState.externalSubtitles = cachedExternalSubs;
         playerState.audioTracks = Array.isArray(data.audio_tracks) ? data.audio_tracks : [];
         playerState.selectedAudioTrackIndex = 0;
 
@@ -351,21 +349,21 @@ export async function loadLocalVideoSource(
             : null;
 
         if (defaultSub) {
-            const needsOnlineReplacement =
+            const needsExternalReplacement =
                 (defaultSub.render_mode === 'burn' && !defaultSub.pgs_canvas) ||
                 (playerState.useNativePlayer && defaultSub.render_mode === 'burn');
 
-            if (needsOnlineReplacement) {
-                setPrepareOverlay(true, 'Finding online text subtitle...', 10);
-                const resolvedOnline = await tryAutoResolveBurnSubtitle(
+            if (needsExternalReplacement) {
+                setPrepareOverlay(true, 'Finding external text subtitle...', 10);
+                const resolvedExternal = await tryAutoResolveBurnSubtitle(
                     movieId,
                     filePath,
                     defaultSub.language || 'en'
                 );
                 if (requestId !== playerState.streamRequestId) return;
 
-                if (resolvedOnline) {
-                    playerState.selectedSubtitleValue = `online:${resolvedOnline.id}`;
+                if (resolvedExternal) {
+                    playerState.selectedSubtitleValue = `external:${resolvedExternal.id}`;
                     playerState.burnSubTrackIndex = -1;
                 } else if (playerState.useNativePlayer) {
                     // Never burn subtitles on iOS — stay on the single Universal MP4
@@ -384,8 +382,8 @@ export async function loadLocalVideoSource(
                 playerState.selectedSubtitleValue = `server:${defaultSub.index}`;
                 playerState.burnSubTrackIndex = -1;
             }
-        } else if (playerState.onlineSubtitles.length > 0) {
-            playerState.selectedSubtitleValue = `online:${playerState.onlineSubtitles[0].id}`;
+        } else if (playerState.externalSubtitles.length > 0) {
+            playerState.selectedSubtitleValue = `external:${playerState.externalSubtitles[0].id}`;
             playerState.burnSubTrackIndex = -1;
         } else {
             playerState.selectedSubtitleValue = '';

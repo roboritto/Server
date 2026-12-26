@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import { dom } from './dom.js';
+import { getAuthHeaders } from './api.js';
 import {
     RESUME_MIN_SECONDS,
     RESUME_COMPLETE_RATIO,
@@ -15,7 +16,7 @@ import {
     renderVideoTracksMenu,
     renderMobileHeaderTrackSelectors,
     applySelectedSubtitleTrack,
-    fetchCachedOnlineSubtitles
+    fetchCachedExternalSubtitles
 } from './player-tracks.js';
 import {
     setPrepareOverlay,
@@ -531,10 +532,10 @@ export async function loadDirectRemoteVideoSource(
     playerState.lastProgressSaveAt = 0;
     playerState.lastSavedPosition = -1;
     playerState.serverSubtitles = [];
-    playerState.onlineSubtitles = [];
-    playerState.onlineSubtitleResults = [];
-    playerState.onlineSubtitleStatus = '';
-    playerState.onlineSubtitleSearching = false;
+    playerState.externalSubtitles = [];
+    playerState.externalSubtitleResults = [];
+    playerState.externalSubtitleStatus = '';
+    playerState.externalSubtitleSearching = false;
     playerState.subtitleOffsetSeconds = 0;
     renderVideoTracksMenu();
     renderMobileHeaderTrackSelectors();
@@ -546,21 +547,18 @@ export async function loadDirectRemoteVideoSource(
     );
 
     try {
-        const [ticketRes, cachedOnlineSubs] = await Promise.all([
+        const [ticketRes, cachedExternalSubs] = await Promise.all([
             !state.isDemoMode && state.serverApiToken
                 ? fetch('/api/remote-stream/ticket', {
                       method: 'POST',
-                      headers: {
-                          'Content-Type': 'application/json',
-                          'x-api-token': state.serverApiToken
-                      },
+                      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                       body: JSON.stringify({
                           movie_id: String(movieId),
                           url: remoteUrl
                       })
                   })
                 : Promise.resolve(null),
-            fetchCachedOnlineSubtitles(movieId)
+            fetchCachedExternalSubtitles(movieId)
         ]);
 
         if (requestId !== playerState.streamRequestId) return;
@@ -574,9 +572,9 @@ export async function loadDirectRemoteVideoSource(
             }
         }
 
-        playerState.onlineSubtitles = cachedOnlineSubs;
-        if (playerState.onlineSubtitles.length > 0) {
-            playerState.selectedSubtitleValue = `online:${playerState.onlineSubtitles[0].id}`;
+        playerState.externalSubtitles = cachedExternalSubs;
+        if (playerState.externalSubtitles.length > 0) {
+            playerState.selectedSubtitleValue = `external:${playerState.externalSubtitles[0].id}`;
         }
         renderVideoTracksMenu();
         renderMobileHeaderTrackSelectors();
@@ -657,6 +655,21 @@ export async function loadDirectRemoteVideoSource(
                 try {
                     dom.localVideoPlayer.currentTime = safeResume;
                 } catch {}
+
+                // iOS WebKit safeguard
+                dom.localVideoPlayer.addEventListener(
+                    'canplay',
+                    () => {
+                        if (requestId !== playerState.streamRequestId) return;
+                        if (Math.abs((dom.localVideoPlayer.currentTime || 0) - safeResume) > 3) {
+                            try {
+                                dom.localVideoPlayer.currentTime = safeResume;
+                            } catch {}
+                        }
+                    },
+                    { once: true }
+                );
+
                 syncSeekBarMetrics(safeResume, mediaDur);
                 showResumeBanner(safeResume);
             } else {

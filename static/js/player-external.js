@@ -11,14 +11,14 @@ import {
     refreshCurrentPlayButton
 } from './player-helpers.js';
 
-const ONLINE_IFRAME_LOAD_TIMEOUT_MS = 12000;
+const EXTERNAL_IFRAME_LOAD_TIMEOUT_MS = 12000;
 
 let externalSourceMod = null;
-let onlineMessageListenerBound = false;
-let onlineLoadTimeoutTimer = null;
-let activeMovieForOnline = null;
-let onlineResumeGuardSec = 0;
-let onlineResumeGuardUntil = 0;
+let externalMessageListenerBound = false;
+let externalLoadTimeoutTimer = null;
+let activeMovieForExternal = null;
+let externalResumeGuardSec = 0;
+let externalResumeGuardUntil = 0;
 const failedServerKeys = new Set(); // `${providerId}:${serverId}`
 const failedProviderIds = new Set();
 const unsandboxedProviderIds = new Set(); // Remember providers that reject sandbox for this session
@@ -47,13 +47,23 @@ export function initExternalCallbacks(callbacks = {}) {
 export function initPlayerExtensions() {
     playerState.extensionsReadyPromise = (async () => {
         try {
-            const res = await fetch('/api/extensions');
+            const res = await fetch('/api/extensions', { cache: 'no-store' });
             if (!res.ok) return;
             const ext = await res.json();
             playerState.hasExternalSubtitles = Boolean(ext?.subtitles);
             if (ext?.sources) {
-                externalSourceMod = await import('./addons/providers.js');
-                refreshCurrentPlayButton();
+                try {
+                    let mod = await import('./addons/providers.js');
+                    if (typeof mod?.getAvailableExternalProviders !== 'function') {
+                        mod = await import(`./addons/providers.js?v=${Date.now()}`);
+                    }
+                    externalSourceMod = mod;
+                    refreshCurrentPlayButton();
+                } catch (err) {
+                    console.error('Failed to load ./addons/providers.js:', err);
+                }
+            } else {
+                console.warn('[/api/extensions] sources=false — static/js/addons/providers.js not found by server.');
             }
         } catch {
             // Static / public build without optional local extensions
@@ -62,31 +72,27 @@ export function initPlayerExtensions() {
     return playerState.extensionsReadyPromise;
 }
 
-export function getAvailableOnlineProviders(movie) {
-    return externalSourceMod?.getAvailableOnlineProviders?.(movie) || [];
+export function getAvailableExternalProviders(movie) {
+    return externalSourceMod?.getAvailableExternalProviders?.(movie) || [];
 }
 
-export function getOnlineProviderById(providerId) {
-    return externalSourceMod?.getOnlineProviderById?.(providerId) || null;
+export function getExternalProviderById(providerId) {
+    return externalSourceMod?.getExternalProviderById?.(providerId) || null;
 }
 
 export function getProviderShortLabel(provider) {
     return externalSourceMod?.getProviderShortLabel?.(provider) || '';
 }
 
-export function isOnlineProviderFailed(providerId) {
-    return failedProviderIds.has(providerId);
-}
-
-export function resetOnlineProviderFailure(providerId) {
+export function resetExternalProviderFailure(providerId) {
     failedProviderIds.delete(providerId);
     Array.from(failedServerKeys).forEach((k) => {
         if (k.startsWith(`${providerId}:`)) failedServerKeys.delete(k);
     });
 }
 
-export function setActiveOnlineMovie(movie) {
-    activeMovieForOnline = movie || null;
+export function setActiveExternalMovie(movie) {
+    activeMovieForExternal = movie || null;
 }
 
 function ensureSandboxFallbackButton() {
@@ -98,23 +104,23 @@ function ensureSandboxFallbackButton() {
     btn.type = 'button';
     btn.className = 'video-sandbox-fallback-btn hidden';
     btn.textContent = 'Blocked? Disable shield';
-    btn.title = 'Popup shield is active — click to reload this provider without sandbox if playback is blocked';
+    btn.title = 'Embed shield is active — click to reload this source without sandbox if playback is blocked';
     btn.addEventListener('click', () => {
         if (
             playerState.playbackMode !== 'iframe' ||
-            !activeMovieForOnline ||
+            !activeMovieForExternal ||
             !playerState.activeProviderId
         ) {
             return;
         }
-        const provider = getOnlineProviderById(playerState.activeProviderId);
+        const provider = getExternalProviderById(playerState.activeProviderId);
         if (!provider) return;
 
         const handoffSec = getActivePlaybackSecondsForHandoff();
         unsandboxedProviderIds.add(provider.id);
         syncSandboxFallbackButton(false);
-        loadOnlineProviderSource(
-            activeMovieForOnline,
+        loadExternalProviderSource(
+            activeMovieForExternal,
             provider,
             playerState.activeServerId || '',
             { disableSandbox: true, resumeSecondsOverride: handoffSec }
@@ -132,17 +138,17 @@ function syncSandboxFallbackButton(visible) {
     btn.classList.toggle('hidden', !visible);
 }
 
-function clearOnlineLoadTimeout() {
-    if (onlineLoadTimeoutTimer) {
-        clearTimeout(onlineLoadTimeoutTimer);
-        onlineLoadTimeoutTimer = null;
+function clearExternalLoadTimeout() {
+    if (externalLoadTimeoutTimer) {
+        clearTimeout(externalLoadTimeoutTimer);
+        externalLoadTimeoutTimer = null;
     }
 }
 
-export function resetOnlineFailoverState() {
-    clearOnlineLoadTimeout();
-    onlineResumeGuardSec = 0;
-    onlineResumeGuardUntil = 0;
+export function resetExternalFailoverState() {
+    clearExternalLoadTimeout();
+    externalResumeGuardSec = 0;
+    externalResumeGuardUntil = 0;
     failedServerKeys.clear();
     failedProviderIds.clear();
     dom.videoPlayerSources
@@ -160,7 +166,7 @@ export function resetOnlineFailoverState() {
     }
 }
 
-function syncActiveOnlinePill(providerId) {
+function syncActiveExternalPill(providerId) {
     if (!dom.videoPlayerSources) return;
 
     dom.videoPlayerSources.querySelectorAll('.video-source-pill').forEach((btn) => {
@@ -188,32 +194,32 @@ function syncActiveOnlinePill(providerId) {
     providerSelect.classList.toggle('is-failed', allFailed);
 }
 
-export function failoverToFirstOnlineProvider(movie, handoffSec = 0, reason = '') {
+export function failoverToFirstExternalProvider(movie, handoffSec = 0, reason = '') {
     if (!movie) return false;
-    const providers = getAvailableOnlineProviders(movie);
+    const providers = getAvailableExternalProviders(movie);
     const nextProvider = providers.find((p) => !failedProviderIds.has(p.id));
     if (!nextProvider) return false;
 
     console.warn(
         `[Direct] Falling back to "${getProviderShortLabel(nextProvider)}"${reason ? ` (${reason})` : ''}...`
     );
-    syncActiveOnlinePill(nextProvider.id);
-    loadOnlineProviderSource(movie, nextProvider, '', {
+    syncActiveExternalPill(nextProvider.id);
+    loadExternalProviderSource(movie, nextProvider, '', {
         resumeSecondsOverride: handoffSec
     });
     return true;
 }
 
-function failoverFromCurrentOnlineSource(reason = '') {
+function failoverFromCurrentExternalSource(reason = '') {
     if (
         playerState.playbackMode !== 'iframe' ||
-        !activeMovieForOnline ||
+        !activeMovieForExternal ||
         !playerState.activeProviderId
     ) {
         return;
     }
 
-    clearOnlineLoadTimeout();
+    clearExternalLoadTimeout();
 
     const handoffSec = getActivePlaybackSecondsForHandoff();
     if (handoffSec >= RESUME_MIN_SECONDS && playerState.activeSourceKey) {
@@ -227,7 +233,7 @@ function failoverFromCurrentOnlineSource(reason = '') {
         );
     }
 
-    const currentProvider = getOnlineProviderById(playerState.activeProviderId);
+    const currentProvider = getExternalProviderById(playerState.activeProviderId);
     const currentServerId = playerState.activeServerId || '';
 
     // 0. Retry without sandbox
@@ -238,8 +244,8 @@ function failoverFromCurrentOnlineSource(reason = '') {
     ) {
         unsandboxedProviderIds.add(currentProvider.id);
         syncSandboxFallbackButton(false);
-        loadOnlineProviderSource(
-            activeMovieForOnline,
+        loadExternalProviderSource(
+            activeMovieForExternal,
             currentProvider,
             currentServerId,
             { disableSandbox: true, resumeSecondsOverride: handoffSec }
@@ -256,7 +262,7 @@ function failoverFromCurrentOnlineSource(reason = '') {
         );
 
         if (nextServer) {
-            loadOnlineProviderSource(activeMovieForOnline, currentProvider, nextServer.id, {
+            loadExternalProviderSource(activeMovieForExternal, currentProvider, nextServer.id, {
                 resumeSecondsOverride: handoffSec
             });
             return;
@@ -265,8 +271,8 @@ function failoverFromCurrentOnlineSource(reason = '') {
         failedProviderIds.add(currentProvider.id);
     }
 
-    // 2. Move on to the next untried provider (ad-free first)
-    const providers = getAvailableOnlineProviders(activeMovieForOnline);
+    // 2. Move on to the next untried provider (priority order)
+    const providers = getAvailableExternalProviders(activeMovieForExternal);
     const currentIdx = providers.findIndex((p) => p.id === playerState.activeProviderId);
     const orderedCandidates =
         currentIdx >= 0
@@ -275,25 +281,25 @@ function failoverFromCurrentOnlineSource(reason = '') {
 
     const nextProvider = orderedCandidates.find((p) => !failedProviderIds.has(p.id));
     if (nextProvider) {
-        syncActiveOnlinePill(nextProvider.id);
-        loadOnlineProviderSource(activeMovieForOnline, nextProvider, '', {
+        syncActiveExternalPill(nextProvider.id);
+        loadExternalProviderSource(activeMovieForExternal, nextProvider, '', {
             resumeSecondsOverride: handoffSec
         });
         return;
     }
 
-    // 3. Every online provider failed
-    syncActiveOnlinePill(playerState.activeProviderId);
+    // 3. Every external provider failed
+    syncActiveExternalPill(playerState.activeProviderId);
     setPrepareOverlay(false);
     setPlayerError(
         reason
-            ? `All online streaming sources failed (${reason}). Try another source manually or download the movie.`
-            : 'All online streaming sources failed to respond for this movie. Try another source manually or download the movie.'
+            ? `All external streaming sources failed (${reason}). Try another source manually or download the movie.`
+            : 'All external streaming sources failed to respond for this movie. Try another source manually or download the movie.'
     );
 }
 
-function isMessageFromActiveOnlineIframe(event) {
-    const iframeWin = dom.onlineVideoIframe?.contentWindow;
+function isMessageFromActiveExternalIframe(event) {
+    const iframeWin = dom.externalVideoIframe?.contentWindow;
     if (iframeWin && event.source === iframeWin) {
         return true;
     }
@@ -322,7 +328,7 @@ function isMessageFromActiveOnlineIframe(event) {
     }
 }
 
-function handleOnlinePlayerMessage(event) {
+function handleExternalPlayerMessage(event) {
     if (
         playerState.playbackMode !== 'iframe' ||
         !playerState.activeProviderId ||
@@ -332,11 +338,11 @@ function handleOnlinePlayerMessage(event) {
         return;
     }
 
-    if (!isMessageFromActiveOnlineIframe(event)) {
+    if (!isMessageFromActiveExternalIframe(event)) {
         return;
     }
 
-    const provider = getOnlineProviderById(playerState.activeProviderId);
+    const provider = getExternalProviderById(playerState.activeProviderId);
     const parsed = provider?.parseMessage?.(event);
     if (!parsed) return;
 
@@ -345,14 +351,14 @@ function handleOnlinePlayerMessage(event) {
     }
 
     if (parsed.kind === 'ready') {
-        clearOnlineLoadTimeout();
+        clearExternalLoadTimeout();
         syncSandboxFallbackButton(false);
         setPrepareOverlay(false);
         return;
     }
 
     if (parsed.kind === 'error') {
-        failoverFromCurrentOnlineSource(parsed.message || 'provider reported error');
+        failoverFromCurrentExternalSource(parsed.message || 'provider reported error');
         return;
     }
 
@@ -371,7 +377,7 @@ function handleOnlinePlayerMessage(event) {
                 { force: true }
             );
         }
-        clearOnlineLoadTimeout();
+        clearExternalLoadTimeout();
         onCloseModal();
         return;
     }
@@ -391,17 +397,17 @@ function handleOnlinePlayerMessage(event) {
     }
 
     if (parsed.kind === 'progress') {
-        clearOnlineLoadTimeout();
+        clearExternalLoadTimeout();
         syncSandboxFallbackButton(false);
         if (parsed.duration > 0) playerState.duration = parsed.duration;
         if (parsed.currentTime > 0 && playerState.activeSourceKey) {
             const withinStartupGuard =
-                onlineResumeGuardSec >= RESUME_MIN_SECONDS &&
-                Date.now() < onlineResumeGuardUntil &&
+                externalResumeGuardSec >= RESUME_MIN_SECONDS &&
+                Date.now() < externalResumeGuardUntil &&
                 parsed.currentTime < 5;
             if (!withinStartupGuard) {
                 if (parsed.currentTime >= 5) {
-                    onlineResumeGuardSec = 0;
+                    externalResumeGuardSec = 0;
                 }
                 playerState.lastKnownPlaybackSec = parsed.currentTime;
                 persistMovieProgress(
@@ -415,10 +421,10 @@ function handleOnlinePlayerMessage(event) {
     }
 }
 
-function ensureOnlineMessageListener() {
-    if (onlineMessageListenerBound) return;
-    onlineMessageListenerBound = true;
-    window.addEventListener('message', handleOnlinePlayerMessage);
+function ensureExternalMessageListener() {
+    if (externalMessageListenerBound) return;
+    externalMessageListenerBound = true;
+    window.addEventListener('message', handleExternalPlayerMessage);
 }
 
 function renderProviderServerSelector(provider, movie, activeServerId) {
@@ -443,17 +449,17 @@ function renderProviderServerSelector(provider, movie, activeServerId) {
 
     dom.videoServerSelect.onchange = () => {
         const handoffSec = getActivePlaybackSecondsForHandoff();
-        loadOnlineProviderSource(movie, provider, dom.videoServerSelect.value, {
+        loadExternalProviderSource(movie, provider, dom.videoServerSelect.value, {
             resumeSecondsOverride: handoffSec
         });
     };
     dom.videoServerSelect.classList.remove('hidden');
 }
 
-export function stopOnlineIframePlayback() {
-    clearOnlineLoadTimeout();
-    onlineResumeGuardSec = 0;
-    onlineResumeGuardUntil = 0;
+export function stopExternalIframePlayback() {
+    clearExternalLoadTimeout();
+    externalResumeGuardSec = 0;
+    externalResumeGuardUntil = 0;
     playerState.activeProviderId = '';
     playerState.activeProviderOrigin = '';
     playerState.activeServerId = '';
@@ -477,32 +483,32 @@ export function stopOnlineIframePlayback() {
         dom.videoServerSelect.innerHTML = '';
         dom.videoServerSelect.onchange = null;
     }
-    if (dom.onlineVideoIframe) {
-        dom.onlineVideoIframe.classList.add('hidden');
-        dom.onlineVideoIframe.removeAttribute('sandbox');
-        dom.onlineVideoIframe.src = 'about:blank';
-        dom.onlineVideoIframe.removeAttribute('src');
+    if (dom.externalVideoIframe) {
+        dom.externalVideoIframe.classList.add('hidden');
+        dom.externalVideoIframe.removeAttribute('sandbox');
+        dom.externalVideoIframe.src = 'about:blank';
+        dom.externalVideoIframe.removeAttribute('src');
     }
 }
 
-export async function loadOnlineProviderSource(
+export async function loadExternalProviderSource(
     movie,
     provider,
     serverId = '',
     { disableSandbox = false, resumeSecondsOverride = null } = {}
 ) {
-    if (!dom.onlineVideoIframe || !movie || !provider) return;
+    if (!dom.externalVideoIframe || !movie || !provider) return;
 
     saveActivePlaybackProgress({ force: true });
 
-    ensureOnlineMessageListener();
-    clearOnlineLoadTimeout();
+    ensureExternalMessageListener();
+    clearExternalLoadTimeout();
     const requestId = ++playerState.streamRequestId;
     onStopLocal();
     onClearActiveDirect();
     closeVideoTracksMenu();
 
-    activeMovieForOnline = movie;
+    activeMovieForExternal = movie;
 
     const servers = Array.isArray(provider.servers) ? provider.servers : [];
     const chosenServer =
@@ -522,18 +528,18 @@ export async function loadOnlineProviderSource(
     playerState.duration = 0;
     playerState.activeProviderId = provider.id;
     playerState.activeServerId = chosenServer;
-    playerState.activeSourceKey = `online:${provider.id}`;
+    playerState.activeSourceKey = `external:${provider.id}`;
     playerState.sandboxActive = false;
     syncSandboxFallbackButton(false);
 
     dom.videoPlayerModal?.classList.add('is-iframe-mode');
-    syncActiveOnlinePill(provider.id);
+    syncActiveExternalPill(provider.id);
     renderProviderServerSelector(provider, movie, chosenServer);
     setPlayerError('');
     setPrepareOverlay(
         true,
         shouldDisableSandbox
-            ? `Retrying ${getProviderShortLabel(provider)} without popup shield...`
+            ? `Retrying ${getProviderShortLabel(provider)} without embed shield...`
             : `Connecting to ${getProviderShortLabel(provider)}...`,
         35
     );
@@ -545,8 +551,8 @@ export async function loadOnlineProviderSource(
                 : getBestResumeSeconds(movie.movie_id, playerState.activeSourceKey, 0);
 
         playerState.lastKnownPlaybackSec = resumeSeconds;
-        onlineResumeGuardSec = resumeSeconds;
-        onlineResumeGuardUntil = resumeSeconds >= RESUME_MIN_SECONDS ? Date.now() + 6000 : 0;
+        externalResumeGuardSec = resumeSeconds;
+        externalResumeGuardUntil = resumeSeconds >= RESUME_MIN_SECONDS ? Date.now() + 6000 : 0;
 
         const resolved = await provider.resolveSource({
             movie,
@@ -557,7 +563,7 @@ export async function loadOnlineProviderSource(
         if (requestId !== playerState.streamRequestId) return;
 
         if (!resolved?.url) {
-            failoverFromCurrentOnlineSource('empty stream url');
+            failoverFromCurrentExternalSource('empty stream url');
             return;
         }
 
@@ -565,50 +571,50 @@ export async function loadOnlineProviderSource(
         playerState.sandboxActive = Boolean(resolved.sandbox);
 
         // Clear src before updating sandbox so Chromium/WebKit always apply the new sandbox flags
-        dom.onlineVideoIframe.onload = null;
-        dom.onlineVideoIframe.onerror = null;
-        dom.onlineVideoIframe.removeAttribute('src');
+        dom.externalVideoIframe.onload = null;
+        dom.externalVideoIframe.onerror = null;
+        dom.externalVideoIframe.removeAttribute('src');
 
         if (resolved.allow) {
-            dom.onlineVideoIframe.setAttribute('allow', resolved.allow);
+            dom.externalVideoIframe.setAttribute('allow', resolved.allow);
         }
         if (resolved.referrerPolicy) {
-            dom.onlineVideoIframe.setAttribute('referrerpolicy', resolved.referrerPolicy);
+            dom.externalVideoIframe.setAttribute('referrerpolicy', resolved.referrerPolicy);
         }
         if (resolved.sandbox) {
-            dom.onlineVideoIframe.setAttribute('sandbox', resolved.sandbox);
+            dom.externalVideoIframe.setAttribute('sandbox', resolved.sandbox);
         } else {
-            dom.onlineVideoIframe.removeAttribute('sandbox');
+            dom.externalVideoIframe.removeAttribute('sandbox');
         }
 
         syncSandboxFallbackButton(Boolean(playerState.sandboxActive && provider.sandboxFallback));
-        dom.onlineVideoIframe.classList.remove('hidden');
+        dom.externalVideoIframe.classList.remove('hidden');
 
-        dom.onlineVideoIframe.onload = () => {
+        dom.externalVideoIframe.onload = () => {
             if (requestId !== playerState.streamRequestId) return;
-            clearOnlineLoadTimeout();
+            clearExternalLoadTimeout();
             setPrepareOverlay(false);
-            provider.onIframeLoad?.(dom.onlineVideoIframe, {
+            provider.onIframeLoad?.(dom.externalVideoIframe, {
                 movie,
                 resumeSeconds,
                 origin: playerState.activeProviderOrigin
             });
         };
 
-        dom.onlineVideoIframe.onerror = () => {
+        dom.externalVideoIframe.onerror = () => {
             if (requestId !== playerState.streamRequestId) return;
-            failoverFromCurrentOnlineSource('iframe load error');
+            failoverFromCurrentExternalSource('iframe load error');
         };
 
-        onlineLoadTimeoutTimer = setTimeout(() => {
+        externalLoadTimeoutTimer = setTimeout(() => {
             if (requestId !== playerState.streamRequestId) return;
-            failoverFromCurrentOnlineSource('connection timed out');
-        }, ONLINE_IFRAME_LOAD_TIMEOUT_MS);
+            failoverFromCurrentExternalSource('connection timed out');
+        }, EXTERNAL_IFRAME_LOAD_TIMEOUT_MS);
 
-        dom.onlineVideoIframe.src = resolved.url;
+        dom.externalVideoIframe.src = resolved.url;
     } catch (error) {
         if (requestId !== playerState.streamRequestId) return;
-        console.error('Online stream load error:', error);
-        failoverFromCurrentOnlineSource(error.message || 'resolve exception');
+        console.error('External stream load error:', error);
+        failoverFromCurrentExternalSource(error.message || 'resolve exception');
     }
 }

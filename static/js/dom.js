@@ -163,7 +163,7 @@ export const dom = {
     videoPlayerStage: document.getElementById('video-player-stage'),
     localVideoPlayer: document.getElementById('local-video-player'),
     videoPgsCanvas: document.getElementById('video-pgs-canvas'),
-    onlineVideoIframe: document.getElementById('online-video-iframe'),
+    externalVideoIframe: document.getElementById('external-video-iframe'),
     videoPrepareOverlay: document.getElementById('video-prepare-overlay'),
     videoPrepareStatus: document.getElementById('video-prepare-status'),
     videoPrepareBarFill: document.getElementById('video-prepare-bar-fill'),

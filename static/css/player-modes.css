@@ -105,7 +105,7 @@ body.video-pseudo-fullscreen-open {
     max-height: 62dvh;
 }
 
-/* --- Online Embed Provider Mode (Iframe) --- */
+/* --- External Embed Provider Mode (Iframe) --- */
 .video-sandbox-fallback-btn {
     margin-left: auto;
     padding: 0.28rem 0.65rem;
@@ -126,7 +126,10 @@ body.video-pseudo-fullscreen-open {
     color: #ffffff;
 }
 
-#online-video-iframe {
+#external-video-iframe {
+    position: relative;
+    z-index: 3;
+    pointer-events: auto;
     width: 100%;
     aspect-ratio: 16 / 9;
     max-height: 75vh;

@@ -41,7 +41,6 @@ _SESSION_LOCK = threading.Lock()
 _HLS_SESSIONS: Dict[str, dict] = {}
 _ACTIVE_CACHE_SESSIONS: Dict[str, str] = {}  # cache_key -> session_id
 
-_EXTINF_RE = re.compile(r"#EXTINF:([0-9.]+)")
 _SEG_FILE_RE = re.compile(r"^seg_(\d+)\.ts$")
 _M3U8_SEG_RE = re.compile(r"seg_(\d+)\.ts")
 
@@ -338,16 +337,6 @@ def _sync_completed_segments_locked(sess: dict):
     sess["active_head_seg"] = highest
     if "#EXT-X-ENDLIST" in text:
         sess["reached_eof"] = True
-
-
-def _measure_hls_playlist_duration(playlist_path: Path) -> float:
-    if not playlist_path.is_file():
-        return 0.0
-    try:
-        text = playlist_path.read_text(encoding="utf-8", errors="ignore")
-        return sum(float(m.group(1)) for m in _EXTINF_RE.finditer(text))
-    except Exception:
-        return 0.0
 
 
 def _read_ffmpeg_error_tail(log_path: Path, max_chars: int = 320) -> str:

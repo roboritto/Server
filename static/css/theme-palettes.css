@@ -71,6 +71,9 @@ html[data-theme]:not([data-theme="bw"]) .custom-movie-submit-btn,
 html[data-theme]:not([data-theme="bw"]) .movie-card-new-badge,
 html[data-theme]:not([data-theme="bw"]) .floating-alpha-btn.active,
 html[data-theme]:not([data-theme="bw"]) .video-source-pill.active,
+html[data-theme]:not([data-theme="bw"]) .video-provider-select.active,
+html[data-theme]:not([data-theme="bw"]) .collection-play-btn,
+html[data-theme]:not([data-theme="bw"]) .video-upnext-play-btn,
 html[data-theme]:not([data-theme="bw"]) .collection-option-item.selected .collection-checkmark-box,
 html[data-theme]:not([data-theme="bw"]) .collection-download-btn:hover:not(:disabled) {
     color: var(--accent-contrast);
@@ -124,6 +127,12 @@ html[data-theme]:not([data-theme="bw"]) .video-track-item.active::before {
 
 html[data-theme]:not([data-theme="bw"]) #video-resume-banner {
     border-color: color-mix(in srgb, var(--accent-sky) 40%, transparent);
+    background-color: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+}
+
+html[data-theme]:not([data-theme="bw"]) #video-queue-bar,
+html[data-theme]:not([data-theme="bw"]) #video-upnext-toast {
+    border-color: color-mix(in srgb, var(--accent-sky) 35%, transparent);
     background-color: color-mix(in srgb, var(--bg-surface) 94%, transparent);
 }
 

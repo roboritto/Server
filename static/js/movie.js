@@ -57,10 +57,7 @@ async function handleDownloadCollection(colName, matchingMovies, downloadBtnEl) 
     try {
         const response = await fetch('/api/collections/download-ticket', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getLinkRequestHeaders(true),
             body: JSON.stringify({
                 collection: colName,
                 titles: titlesMap,
@@ -196,6 +193,7 @@ export function renderMovieCollections(movie) {
         const playAllBtn = document.createElement('button');
         playAllBtn.type = 'button';
         playAllBtn.className = 'collection-play-btn hidden';
+        playAllBtn.title = `Play all movies in ${colName} in current order`;
         playAllBtn.setAttribute('aria-label', `Play all movies in ${colName}`);
         playAllBtn.innerHTML = `
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -309,10 +307,7 @@ async function handleDownloadLocalFile(movieId, filePath, btnEl) {
     try {
         const response = await fetch('/api/local-files/download-ticket', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getLinkRequestHeaders(true),
             body: JSON.stringify({
                 movie_id: String(movieId),
                 path: filePath
@@ -879,7 +874,7 @@ export async function handleToggleHideMovie() {
     try {
         const response = await fetch(`/api/movies/${targetId}/toggle-hide`, {
             method: 'POST',
-            headers: { 'x-api-token': state.serverApiToken }
+            headers: getLinkRequestHeaders(false)
         });
 
         const data = await response.json().catch(() => ({}));

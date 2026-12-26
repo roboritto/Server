@@ -942,10 +942,14 @@ except ImportError:
 @app.get("/api/extensions")
 def get_available_extensions():
     """Reports optional local extensions present on this server instance."""
-    return {
-        "sources": Path("static/js/addons/providers.js").is_file(),
-        "subtitles": _HAS_SUBTITLE_EXTENSION,
-    }
+    providers_path = Path(__file__).resolve().parent / "static" / "js" / "addons" / "providers.js"
+    return JSONResponse(
+        content={
+            "sources": providers_path.is_file(),
+            "subtitles": _HAS_SUBTITLE_EXTENSION,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 # --- Direct Movie URL Deep-Link & Static Web App ---

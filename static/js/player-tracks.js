@@ -3,7 +3,7 @@ import { dom } from './dom.js';
 import { playerState } from './player-state.js';
 import { loadPgsSubtitleUrl, clearPgsSubtitles } from './player-pgs.js';
 
-const ONLINE_SUB_LANGUAGES = [
+const EXTERNAL_SUB_LANGUAGES = [
     { code: 'en', label: 'EN' },
     { code: 'ms', label: 'MS' },
     { code: 'id', label: 'ID' },
@@ -155,15 +155,15 @@ function createTrackOptionButton(label, isActive, onClick) {
     return btn;
 }
 
-function upsertCachedOnlineSubtitle(subEntry) {
+function upsertCachedExternalSubtitle(subEntry) {
     if (!subEntry?.id) return;
-    playerState.onlineSubtitles = [
+    playerState.externalSubtitles = [
         subEntry,
-        ...playerState.onlineSubtitles.filter((s) => s.id !== subEntry.id)
+        ...playerState.externalSubtitles.filter((s) => s.id !== subEntry.id)
     ];
 }
 
-export async function fetchCachedOnlineSubtitles(movieId) {
+export async function fetchCachedExternalSubtitles(movieId) {
     await playerState.extensionsReadyPromise;
     if (!playerState.hasExternalSubtitles || !movieId || state.isDemoMode || !state.serverApiToken) {
         return [];
@@ -182,8 +182,8 @@ export async function fetchCachedOnlineSubtitles(movieId) {
 }
 
 /**
- * Resolves a burn-in bitmap subtitle by fetching (or reusing) an online WebVTT subtitle
- * from external subtitles so FFmpeg never has to burn subtitles into a duplicate MP4.
+ * Resolves a burn-in bitmap subtitle by fetching (or reusing) an external WebVTT subtitle
+ * so FFmpeg never has to burn subtitles into a duplicate MP4.
  */
 export async function tryAutoResolveBurnSubtitle(movieId, filePath, lang = 'en') {
     await playerState.extensionsReadyPromise;
@@ -206,25 +206,25 @@ export async function tryAutoResolveBurnSubtitle(movieId, filePath, lang = 'en')
         if (!res.ok) return null;
         const data = await res.json();
         if (data?.resolved && data.subtitle) {
-            upsertCachedOnlineSubtitle(data.subtitle);
+            upsertCachedExternalSubtitle(data.subtitle);
             return data.subtitle;
         }
     } catch (error) {
-        console.warn('Online burn-in subtitle auto-resolve failed:', error);
+        console.warn('External burn-in subtitle auto-resolve failed:', error);
     }
     return null;
 }
 
-async function handleOnlineSubtitleSearch() {
+async function handleExternalSubtitleSearch() {
     if (!playerState.movieId || state.isDemoMode) return;
-    playerState.onlineSubtitleSearching = true;
-    playerState.onlineSubtitleStatus = 'Searching external subtitles...';
+    playerState.externalSubtitleSearching = true;
+    playerState.externalSubtitleStatus = 'Searching external subtitles...';
     renderVideoTracksMenu();
 
     const filename = String(playerState.filePath || '').split(/[\\/]/).pop() || '';
     const params = new URLSearchParams({
         movie_id: String(playerState.movieId),
-        lang: playerState.onlineSubtitleLang || 'en',
+        lang: playerState.externalSubtitleLang || 'en',
         filename
     });
 
@@ -234,34 +234,34 @@ async function handleOnlineSubtitleSearch() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-            throw new Error(data.detail || 'Online subtitle search failed.');
+            throw new Error(data.detail || 'External subtitle search failed.');
         }
 
-        playerState.onlineSubtitleResults = Array.isArray(data.results) ? data.results : [];
-        if (playerState.onlineSubtitleResults.length === 0) {
-            playerState.onlineSubtitleStatus =
-                (data.errors && data.errors[0]) || 'No online subtitles found for this language.';
+        playerState.externalSubtitleResults = Array.isArray(data.results) ? data.results : [];
+        if (playerState.externalSubtitleResults.length === 0) {
+            playerState.externalSubtitleStatus =
+                (data.errors && data.errors[0]) || 'No external subtitles found for this language.';
         } else {
-            playerState.onlineSubtitleStatus = `${playerState.onlineSubtitleResults.length} found (tap to load)`;
+            playerState.externalSubtitleStatus = `${playerState.externalSubtitleResults.length} found (tap to load)`;
         }
     } catch (error) {
-        console.error('Online subtitle search error:', error);
-        playerState.onlineSubtitleResults = [];
-        playerState.onlineSubtitleStatus = error.message || 'Search failed.';
+        console.error('External subtitle search error:', error);
+        playerState.externalSubtitleResults = [];
+        playerState.externalSubtitleStatus = error.message || 'Search failed.';
     } finally {
-        playerState.onlineSubtitleSearching = false;
+        playerState.externalSubtitleSearching = false;
         renderVideoTracksMenu();
     }
 }
 
-async function handleDownloadOnlineSubtitle(item, btnEl) {
+async function handleDownloadExternalSubtitle(item, btnEl) {
     if (!playerState.movieId || !item) return;
 
     if (btnEl) {
         btnEl.disabled = true;
         btnEl.classList.add('is-loading');
     }
-    playerState.onlineSubtitleStatus = `Downloading from ${item.provider_label}...`;
+    playerState.externalSubtitleStatus = `Downloading from ${item.provider_label}...`;
 
     try {
         const filename = String(playerState.filePath || '').split(/[\\/]/).pop() || '';
@@ -273,7 +273,7 @@ async function handleDownloadOnlineSubtitle(item, btnEl) {
                 provider: item.provider,
                 sub_id: item.id,
                 download_token: item.download_token,
-                lang: item.lang || playerState.onlineSubtitleLang || 'en',
+                lang: item.lang || playerState.externalSubtitleLang || 'en',
                 release: item.release || '',
                 hi: Boolean(item.hi),
                 filename
@@ -285,16 +285,16 @@ async function handleDownloadOnlineSubtitle(item, btnEl) {
         }
 
         item.is_cached = true;
-        upsertCachedOnlineSubtitle(data.subtitle);
+        upsertCachedExternalSubtitle(data.subtitle);
         playerState.subtitleOffsetSeconds = 0;
-        playerState.selectedSubtitleValue = `online:${data.subtitle.id}`;
-        playerState.onlineSubtitleStatus = '';
+        playerState.selectedSubtitleValue = `external:${data.subtitle.id}`;
+        playerState.externalSubtitleStatus = '';
         renderVideoTracksMenu();
         closeVideoTracksMenu();
         await applySelectedSubtitleTrack();
     } catch (error) {
-        console.error('Online subtitle download error:', error);
-        playerState.onlineSubtitleStatus = error.message || 'Download failed.';
+        console.error('External subtitle download error:', error);
+        playerState.externalSubtitleStatus = error.message || 'Download failed.';
         renderVideoTracksMenu();
     }
 }
@@ -321,73 +321,73 @@ function resetSubtitleOffset() {
     renderVideoTracksMenu();
 }
 
-function renderOnlineSubtitlesTool(container) {
+function renderExternalSubtitlesTool(container) {
     if (state.isDemoMode || !playerState.hasExternalSubtitles) return;
 
     const wrap = document.createElement('div');
-    wrap.className = 'video-online-subs-wrap';
+    wrap.className = 'video-external-subs-wrap';
 
     const bar = document.createElement('div');
-    bar.className = 'video-online-subs-bar';
+    bar.className = 'video-external-subs-bar';
 
     const langSelect = document.createElement('select');
-    langSelect.className = 'video-online-lang-select';
-    langSelect.setAttribute('aria-label', 'Online subtitle language');
-    ONLINE_SUB_LANGUAGES.forEach((optItem) => {
+    langSelect.className = 'video-external-lang-select';
+    langSelect.setAttribute('aria-label', 'External subtitle language');
+    EXTERNAL_SUB_LANGUAGES.forEach((optItem) => {
         const opt = document.createElement('option');
         opt.value = optItem.code;
         opt.textContent = optItem.label;
-        opt.selected = optItem.code === (playerState.onlineSubtitleLang || 'en');
+        opt.selected = optItem.code === (playerState.externalSubtitleLang || 'en');
         langSelect.appendChild(opt);
     });
     langSelect.addEventListener('click', (e) => e.stopPropagation());
     langSelect.addEventListener('change', (e) => {
         e.stopPropagation();
-        playerState.onlineSubtitleLang = langSelect.value;
+        playerState.externalSubtitleLang = langSelect.value;
     });
 
     const searchBtn = document.createElement('button');
     searchBtn.type = 'button';
-    searchBtn.className = 'video-online-search-btn';
-    searchBtn.textContent = playerState.onlineSubtitleSearching
+    searchBtn.className = 'video-external-search-btn';
+    searchBtn.textContent = playerState.externalSubtitleSearching
         ? 'Searching...'
-        : 'Search Online Subs';
-    searchBtn.disabled = playerState.onlineSubtitleSearching;
+        : 'Search External Subs';
+    searchBtn.disabled = playerState.externalSubtitleSearching;
     searchBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        handleOnlineSubtitleSearch();
+        handleExternalSubtitleSearch();
     });
 
     bar.appendChild(langSelect);
     bar.appendChild(searchBtn);
     wrap.appendChild(bar);
 
-    if (playerState.onlineSubtitleStatus) {
+    if (playerState.externalSubtitleStatus) {
         const statusEl = document.createElement('div');
-        statusEl.className = 'video-online-subs-status';
-        statusEl.textContent = playerState.onlineSubtitleStatus;
+        statusEl.className = 'video-external-subs-status';
+        statusEl.textContent = playerState.externalSubtitleStatus;
         wrap.appendChild(statusEl);
     }
 
-    if (playerState.onlineSubtitleResults.length > 0) {
+    if (playerState.externalSubtitleResults.length > 0) {
         const listEl = document.createElement('div');
-        listEl.className = 'video-online-subs-results';
+        listEl.className = 'video-external-subs-results';
 
-        playerState.onlineSubtitleResults.forEach((item) => {
+        playerState.externalSubtitleResults.forEach((item) => {
             const rowBtn = document.createElement('button');
             rowBtn.type = 'button';
-            rowBtn.className = 'video-online-sub-result';
-            if (playerState.selectedSubtitleValue === `online:${item.id}`) {
+            rowBtn.className = 'video-external-sub-result';
+            if (playerState.selectedSubtitleValue === `external:${item.id}`) {
                 rowBtn.classList.add('active');
             }
             rowBtn.title = item.release;
 
             const badge = document.createElement('span');
-            badge.className = `video-sub-provider-badge is-${item.provider}`;
+            badge.className = `video-sub-provider-badge is-${item.badge_variant || item.provider}`;
             badge.textContent = item.provider_label;
 
             const textSpan = document.createElement('span');
-            textSpan.className = 'video-online-sub-release';
+            textSpan.className = 'video-external-sub-release';
             textSpan.textContent = `${item.hi ? '[HI] ' : ''}${item.release}`;
 
             rowBtn.appendChild(badge);
@@ -402,7 +402,7 @@ function renderOnlineSubtitlesTool(container) {
 
             rowBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                handleDownloadOnlineSubtitle(item, rowBtn);
+                handleDownloadExternalSubtitle(item, rowBtn);
             });
 
             listEl.appendChild(rowBtn);
@@ -428,9 +428,9 @@ export function renderVideoTracksMenu() {
             })
         );
 
-        // Cached online subtitles (external subtitles / Uploaded)
-        playerState.onlineSubtitles.forEach((sub) => {
-            const val = `online:${sub.id}`;
+        // Cached external & uploaded subtitles
+        playerState.externalSubtitles.forEach((sub) => {
+            const val = `external:${sub.id}`;
             dom.videoSubtitleList.appendChild(
                 createTrackOptionButton(
                     sub.label,
@@ -448,7 +448,7 @@ export function renderVideoTracksMenu() {
             if (sub.pgs_canvas) {
                 displayLabel = `${sub.label} (PGS)`;
             } else if (sub.render_mode === 'burn') {
-                displayLabel = `${sub.label} (Auto-Online / Burn)`;
+                displayLabel = `${sub.label} (Auto-External / Burn)`;
             }
             dom.videoSubtitleList.appendChild(
                 createTrackOptionButton(
@@ -506,7 +506,7 @@ export function renderVideoTracksMenu() {
             dom.videoSubtitleList.appendChild(syncRow);
         }
 
-        renderOnlineSubtitlesTool(dom.videoSubtitleList);
+        renderExternalSubtitlesTool(dom.videoSubtitleList);
 
         const uploadBtn = document.createElement('button');
         uploadBtn.type = 'button';
@@ -621,7 +621,7 @@ async function selectAudioTrack(audioIndex) {
 }
 
 /**
- * Mounts all cached online and local text WebVTT tracks via stream-ticket HTTP URLs
+ * Mounts all cached external and local text WebVTT tracks via stream-ticket HTTP URLs
  * so Apple's native AVPlayer CC menu displays them inline and in native fullscreen.
  */
 export function mountAllNativeSubtitleTracks() {
@@ -633,9 +633,9 @@ export function mountAllNativeSubtitleTracks() {
     const hlsBaseShift = -(Number(playerState.remoteHlsOffsetSec) || 0);
     const mountedTracks = [];
 
-    // 1. All cached online & uploaded WebVTT subtitles (external subtitles / Uploaded)
-    playerState.onlineSubtitles.forEach((sub) => {
-        const val = `online:${sub.id}`;
+    // 1. All cached external & uploaded WebVTT subtitles
+    playerState.externalSubtitles.forEach((sub) => {
+        const val = `external:${sub.id}`;
         const isSelected = selectedVal === val;
         const trackOffset = (isSelected ? userOffsetSec : 0) + hlsBaseShift;
         const offsetParam = Math.abs(trackOffset) >= 0.001
@@ -644,10 +644,10 @@ export function mountAllNativeSubtitleTracks() {
 
         const trackEl = document.createElement('track');
         trackEl.kind = 'subtitles';
-        trackEl.label = sub.label || 'Online Subtitles';
+        trackEl.label = sub.label || 'External Subtitles';
         trackEl.srclang = sub.lang || 'en';
         trackEl.src =
-            `/api/local-files/online-subtitle?ticket=${encodeURIComponent(playerState.ticket)}` +
+            `/api/local-files/external-subtitle?ticket=${encodeURIComponent(playerState.ticket)}` +
             `&movie_id=${encodeURIComponent(playerState.movieId)}` +
             `&sub_id=${encodeURIComponent(sub.id)}${offsetParam}`;
         if (isSelected) trackEl.default = true;
@@ -655,7 +655,7 @@ export function mountAllNativeSubtitleTracks() {
         mountedTracks.push({ trackEl, isSelected });
     });
 
-    // 2. All local sidecar & embedded MKV text tracks (cached in subtitle_cache/_local/)
+    // 2. All local sidecar & embedded MKV text tracks (cached locally by server)
     const textSubs = playerState.serverSubtitles.filter((sub) => sub.render_mode !== 'burn');
     textSubs.forEach((sub) => {
         const val = `server:${sub.index}`;
@@ -718,28 +718,28 @@ export async function applySelectedSubtitleTrack() {
         return;
     }
 
-    if (value.startsWith('online:')) {
+    if (value.startsWith('external:')) {
         if (playerState.burnSubTrackIndex >= 0) {
             await onReloadStream({ nextBurnIndex: -1 });
             return;
         }
-        const subId = value.slice('online:'.length);
-        const sub = playerState.onlineSubtitles.find((s) => s.id === subId);
+        const subId = value.slice('external:'.length);
+        const sub = playerState.externalSubtitles.find((s) => s.id === subId);
         if (!sub || !playerState.movieId) return;
 
         try {
             const url = `/api/subtitles/file/${encodeURIComponent(playerState.movieId)}/${encodeURIComponent(subId)}`;
             const res = await fetch(url, { headers: getSubtitleAuthHeaders() });
-            if (!res.ok) throw new Error('Could not load cached online subtitle.');
+            if (!res.ok) throw new Error('Could not load cached external subtitle.');
             const vttText = await res.text();
             if (subReqId !== activeSubtitleRequestId) return;
             mountSingleDesktopVttBlob(vttText, sub.label);
             renderVideoTracksMenu();
         } catch (error) {
             if (subReqId !== activeSubtitleRequestId) return;
-            console.error('Online subtitle mount error:', error);
+            console.error('External subtitle mount error:', error);
             if (dom.videoPlayerError) {
-                dom.videoPlayerError.textContent = error.message || 'Could not load online subtitle.';
+                dom.videoPlayerError.textContent = error.message || 'Could not load external subtitle.';
                 dom.videoPlayerError.classList.remove('hidden');
             }
         }
@@ -772,17 +772,17 @@ export async function applySelectedSubtitleTrack() {
             return;
         }
 
-        // Burn-in bitmap track (e.g., DVD VobSub): try online text subtitle first to avoid re-encoding
+        // Burn-in bitmap track (e.g., DVD VobSub): try external text subtitle first to avoid re-encoding
         if (sub.render_mode === 'burn') {
-            const resolvedOnline = await tryAutoResolveBurnSubtitle(
+            const resolvedExternal = await tryAutoResolveBurnSubtitle(
                 playerState.movieId,
                 playerState.filePath,
                 sub.language || 'en'
             );
             if (subReqId !== activeSubtitleRequestId) return;
 
-            if (resolvedOnline) {
-                playerState.selectedSubtitleValue = `online:${resolvedOnline.id}`;
+            if (resolvedExternal) {
+                playerState.selectedSubtitleValue = `external:${resolvedExternal.id}`;
                 if (playerState.burnSubTrackIndex >= 0) {
                     await onReloadStream({ nextBurnIndex: -1 });
                     return;
@@ -860,8 +860,8 @@ export async function handleManualSrtUpload(event) {
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.subtitle) {
-                upsertCachedOnlineSubtitle(data.subtitle);
-                playerState.selectedSubtitleValue = `online:${data.subtitle.id}`;
+                upsertCachedExternalSubtitle(data.subtitle);
+                playerState.selectedSubtitleValue = `external:${data.subtitle.id}`;
                 playerState.subtitleOffsetSeconds = 0;
                 renderVideoTracksMenu();
                 await applySelectedSubtitleTrack();

@@ -7,7 +7,7 @@
         flex-direction: row;
         justify-content: space-evenly;
         gap: 0.25rem;
-        padding: 0 0.4rem;
+        padding: 0 max(0.4rem, env(safe-area-inset-right)) 0 max(0.4rem, env(safe-area-inset-left));
         border-right: none;
         border-bottom: 1px solid var(--border-color);
     }
@@ -38,18 +38,18 @@
     /* 2. Floating Back & Scroll-to-Top Buttons */
     #page-back-btn {
         top: calc(var(--mobile-nav-height) + 1rem);
-        left: 1.25rem;
+        left: calc(1.25rem + env(safe-area-inset-left));
     }
 
     #scroll-top-btn {
-        bottom: 1.25rem;
-        right: 1.25rem;
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        right: calc(1.25rem + env(safe-area-inset-right));
     }
 
     /* 3. Main Content & Page Offsets */
     #content-area {
         margin-left: 0;
-        padding: 0 1.25rem;
+        padding: 0 calc(1.25rem + env(safe-area-inset-right)) 0 calc(1.25rem + env(safe-area-inset-left));
     }
 
     #admin-view-toggle-wrap {
@@ -61,14 +61,25 @@
     }
 
     #movie-page {
-        margin-left: -1.25rem;
-        margin-right: -1.25rem;
+        margin-left: calc(-1.25rem - env(safe-area-inset-left));
+        margin-right: calc(-1.25rem - env(safe-area-inset-right));
         padding-top: var(--mobile-nav-height) !important; /* Clears top mobile nav bar */
+    }
+
+    #movie-hero-backdrop {
+        padding-left: max(3rem, calc(1.25rem + env(safe-area-inset-left)));
+        padding-right: max(3rem, calc(1.25rem + env(safe-area-inset-right)));
+    }
+
+    #movie-details-body {
+        padding-left: max(3rem, calc(1.25rem + env(safe-area-inset-left)));
+        padding-right: max(3rem, calc(1.25rem + env(safe-area-inset-right)));
+        padding-bottom: calc(4rem + env(safe-area-inset-bottom));
     }
 
     #movie-top-actions {
         top: 1rem;
-        right: 1.25rem;
+        right: calc(1.25rem + env(safe-area-inset-right));
     }
 
     #person-page {
@@ -78,9 +89,9 @@
     /* 4. Floating Alphabet Bar on Mobile: Horizontal Pill Beside Scroll-to-Top Button */
     #floating-alphabet-bar {
         top: auto;
-        bottom: 1.25rem;
-        left: 1.25rem;
-        right: calc(1.25rem + 46px + 0.75rem); /* Leaves exact space for #scroll-top-btn */
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        left: calc(1.25rem + env(safe-area-inset-left));
+        right: calc(1.25rem + env(safe-area-inset-right) + 46px + 0.75rem); /* Leaves exact space for #scroll-top-btn */
         transform: none;
         width: auto;
         height: 46px;
@@ -158,6 +169,7 @@
 
     .video-tool-select {
         flex: 1;
+        min-width: 0;
         max-width: none;
     }
 

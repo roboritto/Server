@@ -538,7 +538,8 @@ export function renderThemeOptions() {
     const makeCard = ({ id, name, gradient, onClick, isCustom = false }) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `theme-swatch-card${id === activeId ? ' active' : ''}${isCustom ? ' theme-swatch-custom' : ''}`;
+        const isServerDefault = id === serverDefaultTheme.theme_id;
+        btn.className = `theme-swatch-card${id === activeId ? ' active' : ''}${isCustom ? ' theme-swatch-custom' : ''}${isServerDefault ? ' is-server-default' : ''}`;
         btn.dataset.themeId = id;
         btn.style.background = gradient;
         btn.title = name;
@@ -552,9 +553,6 @@ export function renderThemeOptions() {
                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                </svg>`
             : name;
-
-        const isServerDefault = id === serverDefaultTheme.theme_id;
-        btn.className = `theme-swatch-card${id === activeId ? ' active' : ''}${isCustom ? ' theme-swatch-custom' : ''}${isServerDefault ? ' is-server-default' : ''}`;
         
         btn.innerHTML = `
             <span class="theme-swatch-default-badge">Default</span>

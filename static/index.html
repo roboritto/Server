@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Cinema</title>
@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="/css/modal-collection.css">
     <link rel="stylesheet" href="/css/modal-downloads.css">
     <link rel="stylesheet" href="/css/modal-cache.css">
-     <link rel="stylesheet" href="/css/player.css">
+    <link rel="stylesheet" href="/css/player.css">
     <link rel="stylesheet" href="/css/player-tracks.css">
     <link rel="stylesheet" href="/css/player-queue.css">
     <link rel="stylesheet" href="/css/player-modes.css">
@@ -625,9 +625,9 @@
                         <video id="local-video-player" playsinline webkit-playsinline preload="metadata"></video>
                         <canvas id="video-pgs-canvas" class="hidden" aria-hidden="true"></canvas>
                         <iframe
-                            id="online-video-iframe"
+                            id="external-video-iframe"
                             class="hidden"
-                            title="Online Video Player"
+                            title="External Video Player"
                             frameborder="0"
                             allowfullscreen
                             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"

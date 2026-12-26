@@ -2,6 +2,7 @@ import { MAX_SEARCH_RESULTS, CUSTOM_MOVIE_ID_MIN } from './config.js';
 import { state } from './state.js';
 import { dom } from './dom.js';
 import {
+    getAuthHeaders,
     isMovieInDatabase,
     getCustomMovieMetadata,
     fetchSingleTmdbMovie,
@@ -116,10 +117,7 @@ async function handleAddMovieFromTmdb(movieId, buttonEl) {
     try {
         const response = await fetch('/api/movies', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 movie_id: idStr,
                 link: '',
@@ -284,10 +282,7 @@ async function handleAddExistingCustomMovie(movieId, buttonEl) {
     try {
         const response = await fetch('/api/movies', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 movie_id: idStr,
                 link: '',
@@ -383,10 +378,7 @@ async function handleCreateCustomMovie(event, movieId, formEl) {
         // 1. Save metadata to custom_movies.json
         const metaRes = await fetch('/api/custom-movies', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 movie_id: idStr,
                 ...metadata
@@ -400,10 +392,7 @@ async function handleCreateCustomMovie(event, movieId, formEl) {
         // 2. Append movie row to CSV
         const csvRes = await fetch('/api/movies', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-token': state.serverApiToken
-            },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 movie_id: idStr,
                 link,
